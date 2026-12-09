@@ -97,3 +97,16 @@ th button:focus-visible {
 .bar label:has(input:checked) input {
   accent-color: var(--bg);
 }
+/* "Showing boosters for <set>" when opened from another app with ?set= */
+.setfilter {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 15px;
+}
+.setfilter b {
+  font-weight: 700;
+}
+.setfilter a {
+  margin-left: 10px;
+  font-weight: 600;
+}

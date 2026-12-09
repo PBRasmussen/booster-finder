@@ -1,0 +1,44 @@
+/* Shared by every page in the suite: the top navigation bar (rendered by suite.js).
+   Each app keeps its own look below the bar; the bar uses its own colours so it
+   looks the same everywhere and follows the system light/dark setting. */
+.suite-nav {
+  color-scheme: light dark;
+  --suite-bg: light-dark(#111, #000);
+  --suite-ink: light-dark(#f2f2f2, #eee);
+  --suite-mute: light-dark(#a8a8a8, #8f8f8f);
+  --suite-hi: light-dark(#fff, #fff);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 8px max(4vw, 16px);
+  background: var(--suite-bg);
+  color: var(--suite-ink);
+  font: 600 14px/1.4 Archivo, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.suite-nav a {
+  color: var(--suite-mute);
+  text-decoration: none;
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+}
+.suite-nav a:hover {
+  color: var(--suite-hi);
+}
+.suite-nav a[aria-current="page"] {
+  color: var(--suite-hi);
+  border-bottom-color: currentColor;
+}
+.suite-nav .suite-home {
+  color: var(--suite-hi);
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin-right: 6px;
+}
+.suite-nav .suite-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}

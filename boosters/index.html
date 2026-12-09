@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-app="boosters">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Booster finder: UK vs EU</title>
+<meta name="description" content="A searchable, sortable price list of Magic: The Gathering booster packs on Cardmarket, comparing the cheapest UK and EU sellers with five or more English packs, with UK postage included per pack for 5 packs and for a single pack. Filter by name or seller, hide boosters over £10, and browse sellers who are among the cheapest for several boosters to combine orders.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/suite.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/header.css">
+<link rel="stylesheet" href="css/toolbar.css">
+<link rel="stylesheet" href="css/table.css">
+<link rel="stylesheet" href="css/packs.css">
+<link rel="stylesheet" href="css/table-cells.css">
+<link rel="stylesheet" href="css/sellers.css">
+<script src="../shared/suite.js"></script>
+</head>
+<body>
+<header class="band">
+<p class="updated" id="updated" hidden></p>
+<h1>Booster packs: cheapest UK and EU sellers, postage included</h1>
+<p class="lede">The cheapest <span class="pill u">UK</span> and <span class="pill e">EU</span> seller for every English booster on Cardmarket, with postage to the UK included.</p>
+<details class="how"><summary>How the prices are worked out</summary><p>A seller must have at least as many English copies as the packs you pick below. Welcome Boosters, promo packs, sample packs, box toppers, Relic Tokens and Duels of the Planeswalkers packs are left out. Sellers who don't ship to the UK are left out, and the 20% VAT some EU sellers add is included. Big prices are per pack <strong>including postage to the UK</strong> for that many packs from one seller, and the cheapest seller is picked on that total; below each is what a single pack from the same seller would cost with its postage.</p></details>
+<div class="stats" id="stats"></div>
+</header>
+
+<div class="bar">
+<input type="search" id="q" placeholder="Search booster or seller…" aria-label="Search booster or seller">
+<label>Packs <select id="packs" aria-label="Packs per booster"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
+<label><input type="checkbox" id="ukOnly"> Has a UK seller</label>
+<label><input type="checkbox" id="cap" checked> Hide over £10</label>
+<label>Sort <select id="sortSel" aria-label="Sort by">
+<option value="best:asc">Cheapest incl. postage</option>
+<option value="uk:asc">UK price, low to high</option>
+<option value="eu:asc">EU price, low to high</option>
+<option value="gap:desc">UK dearer by most</option><option value="gap:asc">UK cheaper by most</option>
+<option value="name:asc">Booster A–Z</option>
+</select></label>
+<span id="count"></span>
+<p class="setfilter" id="setFilter" hidden></p>
+</div>
+
+<main>
+<table>
+<thead><tr>
+<th><button data-k="name">Booster</button></th>
+<th><button data-k="uk" class="uk">Cheapest UK seller, incl. post</button></th>
+<th><button data-k="eu" class="eu">Cheapest EU seller, incl. post</button></th>
+<th class="num"><button data-k="gap">UK vs EU</button></th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<div class="empty" id="empty" hidden>No boosters match that search.</div>
+</main>
+
+<section id="sellers">
+<h2>Sellers in the top 5 for several boosters</h2>
+<p class="note">Postage is paid once per seller, so buying several boosters from one seller can beat buying each from its cheapest seller. These are the sellers who are among the 5 cheapest English sellers (with enough stock for your pack count, shipping to the UK) for two or more boosters. "Post" is that seller's postage for one order of your pack count; a bigger combined order costs a little more but is still one shipment.</p>
+<div class="sbar"><input type="search" id="sq" placeholder="Search seller, country or booster…" aria-label="Search sellers"><span class="sc" id="scount"></span></div>
+<div id="slist"></div>
+</section>
+<footer>
+<p>Sellers who don't ship to the UK are left out. Where Cardmarket says you'll pay an additional 20% VAT on top of a seller's listed price, the price shown here already includes it.</p>
+<p>Only sellers with at least as many English copies as the packs you picked are counted. If a seller has the booster in several listings, their copies are added together and their lowest price is shown.</p>
+<p>Postage is Cardmarket's own rate from the seller's country to the UK, with 1 pack counted as up to 100 g, 2–5 packs up to 250 g and 6–10 packs up to 500 g: the cheapest method that can carry them, tracked once an order is worth over €25, as Cardmarket requires. Rates for 1 and 5 packs were checked against Cardmarket's basket for sellers in the UK, Netherlands, Bulgaria and Germany and matched to the penny; 6–10 packs may differ by up to about 50p where a country's weight bands fall differently. Buying more from the same seller spreads the postage further; Cardmarket's small optional Trustee fee (about 10–20p) isn't included.</p>
+<p>"UK vs EU" is the UK per-pack cost minus the EU per-pack cost, both including postage. "Hide over £10" hides boosters where no seller with enough stock lists a pack under £10.</p>
+<p>"All possible cards on Scryfall" opens every card that booster can contain, built from MTGJSON's booster data. Boosters without that data link to the set's booster cards instead.</p>
+<p>"+" after a seller count means Cardmarket's page had more listings than were read, so there may be further sellers. Prices change constantly; check them on Cardmarket before you buy.</p>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

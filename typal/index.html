@@ -1,0 +1,2484 @@
+<!DOCTYPE html>
+<html lang="en" data-app="typal">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typal browser</title>
+<link rel="stylesheet" href="../shared/suite.css">
+<script src="../shared/suite.js"></script>
+<style>
+    :root {
+        --bg: #f4f4f7; --surface: #ffffff; --surface-2: #f7f7fa; --border: #e1e1e8;
+        --text: #2b2b33; --text-strong: #111; --muted: #666; --faint: #ccc;
+        --accent: #4a90e2; --accent-hover: #3a7bc8; --accent-soft: #eef5fc; --accent-border: #cfe2f5;
+        --link: #1a73e8; --danger: #d93025; --danger-bg: #fce8e6; --info-bg: #e8f0fe;
+        --thumb-bg: #e9e9ee; --shadow: 0 1px 3px rgba(0,0,0,0.1);
+        --radius: 10px; --tap: 44px;
+    }
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg: #15161a; --surface: #1f2126; --surface-2: #272a31; --border: #343842;
+            --text: #d8dae0; --text-strong: #f2f3f5; --muted: #9a9fab; --faint: #444;
+            --accent: #5a9fee; --accent-hover: #74b0f5; --accent-soft: #232f40; --accent-border: #34506f;
+            --link: #7ab4ff; --danger: #ff8a80; --danger-bg: #3a2220; --info-bg: #212e44;
+            --thumb-bg: #2c2f36; --shadow: 0 1px 3px rgba(0,0,0,0.5);
+        }
+    }
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg); color: var(--text); margin: 0;
+        --pad-r: max(12px, env(safe-area-inset-right)); --pad-l: max(12px, env(safe-area-inset-left));
+        padding: 0 var(--pad-r) 88px var(--pad-l);
+    }
+    /* The suite's top bar spans the full width above the app's own padding. */
+    .suite-nav { margin: 0 calc(-1 * var(--pad-r)) 12px calc(-1 * var(--pad-l)); }
+    a.price-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+    a.price-link:hover { color: var(--link); }
+    .booster-link {
+        margin-left: auto; font-size: 13px; font-weight: 600; white-space: nowrap;
+        color: var(--link); text-decoration: none; padding: 4px 10px;
+        border: 1px solid var(--accent-border); border-radius: 99px; background: var(--accent-soft);
+    }
+    .booster-link:hover { border-color: var(--accent); }
+    .app { max-width: 1400px; margin: 0 auto; }
+    .topbar { padding: 4px 2px 12px; }
+    h1 { font-size: 22px; margin: 0 0 2px; color: var(--text-strong); }
+    .subtitle { font-size: 13px; color: var(--muted); }
+    .layout { display: block; }
+
+    /* ---- Controls panel ---- */
+    #type-picker {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: var(--radius); margin-bottom: 14px; box-shadow: var(--shadow);
+    }
+    #controls > summary {
+        list-style: none; cursor: pointer; padding: 12px 14px; min-height: var(--tap);
+        font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px;
+        color: var(--text-strong);
+    }
+    #controls > summary::-webkit-details-marker { display: none; }
+    #controls > summary::after { content: "▾"; margin-left: auto; color: var(--muted); transition: transform .15s; }
+    #controls[open] > summary::after { transform: rotate(180deg); }
+    #controls-summary-text { font-weight: 500; font-size: 13px; color: var(--muted);
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .controls-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 14px; }
+    .field-label {
+        display: block; font-size: 12px; font-weight: 700; color: var(--muted);
+        text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px;
+    }
+    #type-picker-row { display: flex; gap: 8px; }
+    #type-input, #group-mode-select, #sort-select {
+        width: 100%; min-height: var(--tap); font-size: 16px; padding: 8px 12px;
+        border: 1px solid var(--border); border-radius: 8px;
+        background: var(--surface-2); color: var(--text);
+    }
+    #type-input { flex: 1; min-width: 0; }
+    #type-input:focus, #group-mode-select:focus, #sort-select:focus { border-color: var(--accent); outline: 2px solid var(--accent-border); }
+    #type-input.invalid { border-color: var(--danger); }
+    #type-input-error { font-size: 13px; color: var(--danger); margin-top: 6px; }
+    #type-input-error[hidden] { display: none; }
+    #type-submit {
+        min-height: var(--tap); font-size: 15px; font-weight: 700; padding: 0 20px;
+        border: none; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer;
+    }
+    #type-submit:hover { background: var(--accent-hover); }
+    #type-submit:disabled { opacity: .55; cursor: default; }
+    .checkbox-toggle-label {
+        display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600;
+        color: var(--text); cursor: pointer; min-height: var(--tap); margin: 0;
+    }
+    .checkbox-toggle-label input { width: 20px; height: 20px; cursor: pointer; flex-shrink: 0; }
+    #group-mode-row, #sort-row, #filter-row { margin: 0; }
+
+    /* ---- Image toggle (fixed, bottom-left) ---- */
+    #image-toggle-fab {
+        position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom));
+        z-index: 1000; min-height: var(--tap); font-size: 14px; font-weight: 700; padding: 0 18px;
+        border: none; border-radius: 22px; background: var(--accent); color: #fff; cursor: pointer;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    }
+    #image-toggle-fab:hover { background: var(--accent-hover); }
+
+    /* ---- Output / progress ---- */
+    #output { min-width: 0; }
+    #progress-container { width: 100%; background: var(--border); border-radius: 6px; height: 12px; margin-top: 10px; overflow: hidden; }
+    #progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
+    #progress-text { margin-top: 6px; font-size: 14px; color: var(--muted); font-style: italic; }
+    #card-count { margin-top: 4px; font-size: 14px; color: var(--text); font-weight: 500; }
+    .loading-box { background: var(--info-bg); color: var(--link); padding: 16px; border-radius: var(--radius); text-align: center; font-weight: 500; }
+    .error { color: var(--danger); background: var(--danger-bg); padding: 16px; border-radius: var(--radius); font-weight: 500; }
+
+    /* ---- Group blocks ---- */
+    .set-block {
+        background: var(--surface); padding: 4px 14px; margin-bottom: 10px;
+        border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border);
+    }
+    details summary {
+        font-size: 16px; cursor: pointer; font-weight: 600; outline: none; padding: 10px 0;
+        min-height: var(--tap); user-select: none; display: flex; align-items: center; gap: 8px;
+        color: var(--text-strong);
+    }
+    .set-icon { width: 22px; height: 22px; vertical-align: middle; flex-shrink: 0; }
+    .set-block ul, details > ul { list-style: none; margin: 0; padding: 0 0 8px; }
+    li { padding: 12px 0; border-top: 1px solid var(--border); }
+    li:first-child { border-top: none; }
+    .card-row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+    .card-thumbs { display: flex; gap: 6px; flex-shrink: 0; }
+    .card-thumbs.expanded { width: 100%; flex-wrap: wrap; align-items: flex-start; }
+    .card-thumb { width: 48px; height: 67px; border-radius: 5px; background: var(--thumb-bg); object-fit: cover; display: block; cursor: pointer; }
+    .card-thumb.expanded {
+        flex: 1 1 0; min-width: 110px; width: auto; max-width: 280px; height: auto;
+        aspect-ratio: 5 / 7; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+    .card-thumb-placeholder { width: 48px; height: 67px; border-radius: 5px; background: var(--thumb-bg); flex-shrink: 0; }
+    .card-main { flex: 1; min-width: 0; }
+    .card-name { font-size: 15px; font-weight: 600; margin-bottom: 4px; overflow-wrap: anywhere; }
+    .card-name a { color: var(--text-strong); }
+    .card-name a:hover, .card-name a:active { color: var(--link); }
+    .card-meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; color: var(--muted); }
+    .card-meta-text { white-space: nowrap; }
+    .rarity-badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; padding: 1px 6px; border-radius: 4px; background: #eef0f4; color: #555; }
+    .rarity-mythic { background: #fce3d6; color: #b5530a; }
+    .rarity-rare   { background: #fdf3d6; color: #93730a; }
+    .rarity-uncommon { background: #e6eef5; color: #3a6ea5; }
+    .card-meta-divider { color: var(--faint); }
+    .mana-cost-group { display: inline-flex; align-items: center; gap: 2px; }
+    .text-toggle-btn {
+        font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft);
+        border: 1px solid var(--accent-border); border-radius: 8px; padding: 0 14px;
+        margin-top: 8px; cursor: pointer; min-height: 38px;
+    }
+    .text-toggle-btn:hover { filter: brightness(0.97); }
+    .oracle-text-panel { margin-top: 8px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; font-size: 14px; line-height: 1.5; color: var(--text); }
+    .oracle-text-panel[hidden] { display: none; }
+    .oracle-face-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); margin-bottom: 2px; }
+    .oracle-face-block + .oracle-face-block { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .oracle-symbol { width: 14px; height: 14px; vertical-align: text-bottom; }
+    a { color: var(--link); text-decoration: none; }
+    a:hover, a:active { text-decoration: underline; }
+    .mana-symbol { width: 18px; height: 18px; vertical-align: middle; }
+    .color-identity { display: inline-flex; gap: 4px; flex-shrink: 0; }
+    .color-dot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 1px solid #555; }
+
+    /* ---- Tablet: card lists become multi-column grids ---- */
+    @media (min-width: 700px) {
+        body { --pad-l: 20px; --pad-r: 20px; padding-left: 20px; padding-right: 20px; }
+        .set-block ul, details > ul {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; padding-bottom: 12px;
+        }
+        li, li:first-child { border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--surface-2); }
+        .controls-body { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+        .controls-body > .ctl-search { flex: 1 1 100%; }
+        .controls-body > .ctl-view, .controls-body > .ctl-sort { flex: 1 1 220px; }
+    }
+
+    /* ---- Desktop: sticky sidebar + content ---- */
+    @media (min-width: 1000px) {
+        h1 { font-size: 26px; }
+        .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+        #type-picker { position: sticky; top: 12px; max-height: calc(100vh - 90px); overflow-y: auto; margin-bottom: 0; }
+        #controls > summary { cursor: default; pointer-events: none; }
+        #controls > summary::after { display: none; }
+        .controls-body { flex-direction: column; align-items: stretch; }
+        .controls-body > * { flex: none !important; }
+    }
+    @media (min-width: 1500px) {
+        .layout { grid-template-columns: 320px minmax(0, 1fr); }
+    }
+
+    /* ---- Tags, actions, commander bar, list dialog ---- */
+    .tag-help { font-size: 13px; display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+    .tag-file-label { display: inline-flex; align-items: center; }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .tag-chip { font-size: 11px; padding: 2px 7px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+    .tag-loading { font-size: 12px; color: var(--muted); font-style: italic; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .card-actions .text-toggle-btn { margin-top: 0; }
+    .action-btn {
+        font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft);
+        border: 1px solid var(--accent-border); border-radius: 8px; padding: 0 14px; min-height: 38px; cursor: pointer;
+    }
+    .action-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    #commander-bar {
+        position: sticky; top: 0; z-index: 900; display: flex; align-items: center; gap: 10px;
+        margin: 0 -2px 12px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--accent);
+        border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    #commander-bar[hidden] { display: none; }
+    .cb-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    #cb-name { font-weight: 700; font-size: 15px; color: var(--text-strong); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #cb-ci { display: inline-flex; }
+    #cb-list-btn { margin-left: auto; white-space: nowrap; }
+    #cb-clear { min-width: 38px; min-height: 38px; font-size: 20px; line-height: 1; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); cursor: pointer; }
+    body.has-commander #type-picker { top: 68px; max-height: calc(100vh - 150px); }
+    #list-dialog { width: min(520px, calc(100vw - 24px)); max-height: 85vh; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); }
+    #list-dialog[open] { display: flex; flex-direction: column; }
+    #list-dialog::backdrop { background: rgba(0,0,0,.5); }
+    .ld-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    #ld-close { min-width: 38px; min-height: 38px; font-size: 20px; border: none; background: none; color: var(--text); cursor: pointer; }
+    #ld-body { overflow-y: auto; padding: 6px 14px; flex: 1; }
+    .ld-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .ld-row a { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .ld-remove { min-width: 34px; min-height: 34px; border: none; background: none; color: var(--danger); font-size: 18px; cursor: pointer; }
+    .ld-empty { color: var(--muted); font-size: 14px; }
+    .ld-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border); }
+    .pair-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .pair-cards .card-row + .card-row { border-top: 1px dashed var(--border); padding-top: 12px; }
+    @media (min-width: 700px) {
+        .pair-li { grid-column: 1 / -1; }
+        .pair-cards .card-row + .card-row { border-top: none; padding-top: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<button type="button" id="image-toggle-fab" title="Toggle all card images between thumbnail and full size">Show Full Images</button>
+
+<div class="app">
+<header class="topbar">
+    <h1 id="page-title">Angel Printings</h1>
+    <div class="subtitle" id="page-subtitle">Sourced live via Scryfall API</div>
+</header>
+
+<div id="commander-bar" hidden>
+    <span class="cb-label">Commander</span>
+    <a id="cb-name" target="_blank" rel="noopener"></a>
+    <span id="cb-ci"></span>
+    <button type="button" id="cb-list-btn" class="action-btn">List (0)</button>
+    <button type="button" id="cb-clear" aria-label="Clear commander" title="Clear commander">×</button>
+</div>
+
+<dialog id="list-dialog">
+    <div class="ld-head"><strong id="ld-title"></strong><button type="button" id="ld-close" aria-label="Close">×</button></div>
+    <div id="ld-body"></div>
+    <div class="ld-foot">
+        <button type="button" id="ld-copy" class="action-btn">Copy</button>
+        <button type="button" id="ld-download" class="action-btn">Download .txt</button>
+        <button type="button" id="ld-clear" class="action-btn">Clear list</button>
+    </div>
+</dialog>
+
+<div class="layout">
+<aside id="type-picker">
+  <details id="controls" open>
+    <summary>Search &amp; filters <span id="controls-summary-text"></span></summary>
+    <div class="controls-body">
+        <div class="ctl-search">
+            <label class="field-label" for="type-input">Creature type</label>
+            <div id="type-picker-row">
+                <input type="text" id="type-input" list="type-options" value="Angel" placeholder="e.g. Angel, Dragon, Zombie" autocomplete="off" autocapitalize="words" enterkeyhint="search">
+                <datalist id="type-options"></datalist>
+                <button id="type-submit">Search</button>
+            </div>
+            <div id="type-input-error" hidden></div>
+        </div>
+        <div class="ctl-view" id="group-mode-row">
+            <label for="group-mode-select" id="group-mode-label" class="field-label">Group by</label>
+            <select id="group-mode-select">
+                <optgroup label="This type's cards">
+                    <option value="set" selected>Set</option>
+                    <option value="cmc">Mana Value (CMC)</option>
+                    <option value="color">Color Identity</option>
+                    <option value="keyword">Keyword</option>
+                    <option value="tag">Oracle Tag</option>
+                </optgroup>
+                <optgroup label="Cards that mention this type">
+                    <option value="related">Related Cards</option>
+                    <option value="typal">Generic Typal Support</option>
+                </optgroup>
+                <optgroup label="Community data">
+                    <option value="commanders">Top Commanders (EDHREC)</option>
+                </optgroup>
+            </select>
+        </div>
+        <div class="ctl-sort" id="sort-row">
+            <label class="field-label" for="sort-select">Sort within groups</label>
+            <select id="sort-select">
+                <option value="rarity">Rarity</option>
+                <option value="name">Name</option>
+                <option value="cmc">Mana value</option>
+                <option value="priceLow">Price (low → high, EUR)</option>
+                <option value="priceHigh">Price (high → low, EUR)</option>
+                <option value="number">Collector number</option>
+            </select>
+        </div>
+        <div class="ctl-filter" id="filter-row">
+            <label id="commander-legal-toggle" class="checkbox-toggle-label">
+                <input type="checkbox" id="commander-legal-checkbox">
+                Commander-legal only
+            </label>
+            <label id="commander-colors-toggle" class="checkbox-toggle-label" hidden>
+                <input type="checkbox" id="match-colors-checkbox">
+                <span id="match-colors-text"></span>
+            </label>
+        </div>
+    </div>
+  </details>
+</aside>
+
+<div id="output">
+    <div class="loading-box">Loading data from Scryfall…</div>
+
+    <div id="progress-container">
+        <div id="progress-bar"></div>
+    </div>
+
+    <div id="progress-text"></div>
+    <div id="card-count"></div>
+</div>
+
+</div><!-- .layout -->
+</div><!-- .app -->
+
+<script>
+/* =========================================================================
+   Performance notes:
+
+   - Set icons use Scryfall's deterministic CDN path
+     (https://svgs.scryfall.io/sets/<code>.svg) instead of a per-set
+     fetch, so displaying N sets costs zero extra requests for icons.
+
+   - Progress while paginating search results uses Scryfall's own
+     `total_cards` field from the first page, rather than a guessed
+     percentage.
+
+   - Mana symbol HTML is cached per cost string (e.g. "{3}{W}"), since
+     the same costs repeat across many printings of related cards.
+
+   - Card thumbnails are lazy-loaded: a group's images only get a real
+     `src` (triggering an actual fetch) the first time that group is
+     expanded. The flat Top Commanders list is a deliberate exception —
+     see loadPendingThumbnails — since it's short and has no collapsible
+     wrapper to hang a lazy trigger off of.
+   ========================================================================= */
+
+/* ---------------- Mana Symbols ----------------
+   Each Card Symbol object returned by /symbology carries its own
+   svg_uri (per Scryfall's docs at /docs/api/card-symbols), so the
+   correct approach is to fetch that table once and look symbols up
+   by their plaintext form (e.g. "{2/W}"), rather than guessing a CDN
+   path — guessed paths 404 silently and the browser falls back to
+   rendering the alt text, which is what caused symbols to show as
+   plain letters.
+*/
+let symbolUrlMap = null;
+
+async function loadSymbology() {
+    const map = new Map();
+    try {
+        const response = await fetch("https://api.scryfall.com/symbology");
+        if (response.ok) {
+            const data = await response.json();
+            for (const sym of data.data) {
+                if (sym.svg_uri) map.set(sym.symbol, sym.svg_uri);
+            }
+        }
+    } catch (error) {
+        // Non-fatal: fall back to plain text symbols if this fails.
+        console.warn("Could not load symbology table:", error);
+    }
+    return map;
+}
+
+const manaCostCache = new Map();
+
+function renderManaCost(manaCost) {
+    if (!manaCost) return "";
+    if (manaCostCache.has(manaCost)) return manaCostCache.get(manaCost);
+
+    const html = manaCost.replace(/\{[^}]+\}/g, (match) => {
+        const svgUri = symbolUrlMap && symbolUrlMap.get(match);
+        if (svgUri) {
+            return `<img class="mana-symbol" src="${svgUri}" alt="${match}" loading="lazy">`;
+        }
+        // Fall back to plain text if the symbol wasn't in the table.
+        return match;
+    });
+
+    manaCostCache.set(manaCost, html);
+    return html;
+}
+
+/* ---------------- Colour Identity ---------------- */
+function renderColorIdentity(colors) {
+    if (!colors || colors.length === 0) {
+        return `<span class="color-identity"><span class="color-dot" style="background:#999;"></span></span>`;
+    }
+
+    const map = {
+        W: "#f8f4e8",
+        U: "#1e6bd6",
+        B: "#1b1b1b",
+        R: "#d13f2f",
+        G: "#3a8f3a"
+    };
+
+    return `<span class="color-identity">` +
+        colors.map(c =>
+            `<span class="color-dot" style="background:${map[c] || "#999"};"></span>`
+        ).join("") +
+        `</span>`;
+}
+
+/* ---------------- Fetch Related (Non-Type) Cards ----------------
+   A different, complementary slice of data: cards that REFERENCE the
+   searched type in their rules text (tribal payoffs, anthems, typal
+   tutors, "choose a creature type" effects) without actually BEING that
+   type themselves. -o:changeling excludes Changeling creatures, since
+   they count as every creature type and would otherwise trivially
+   satisfy "not type X" while still functionally being one. sort:edhrec
+   asks Scryfall itself to order results by EDHREC popularity — this is
+   the API doing the ordering server-side, not a client-side .sort()
+   call, so renderRelatedCards still never re-sorts what comes back.
+
+   The oracle-text match uses a word-boundary regex (o:/\bangel\b/i)
+   instead of a plain substring search (o:"angel"). Scryfall's o: with
+   quotes matches the type as a raw substring anywhere in the text, so
+   "Angel" would also match inside "Evangel", "Archangel", "Rangeling",
+   etc — words that merely contain those letters, not actual references
+   to the type. Per Scryfall's own docs (the canonical example is
+   name:/\bizzet\b/ to match "izzet" but not "mizzet"), \b anchors the
+   match to real word boundaries instead. This is a single general fix
+   rather than trying to enumerate every possible prefix/suffix letter
+   combination, which could never be exhaustive.
+*/
+function escapeRegex(s) {
+    return s.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+}
+
+async function fetchAllPages(query) {
+    let url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}`;
+    let allCards = [];
+    while (url) {
+        const response = await fetch(url);
+        if (!response.ok) {
+            const err = new Error(response.status === 404 ? "No results" : `Scryfall returned HTTP ${response.status}`);
+            err.status = response.status;
+            throw err;
+        }
+        const data = await response.json();
+        allCards = allCards.concat(data.data);
+        url = data.next_page || null;
+    }
+    return allCards;
+}
+
+// Cards that mention the type in rules text (word-boundary match) OR carry
+// the "typal-<type>" oracle tag (e.g. typal-angel). If Scryfall rejects the
+// tag clause (no such tag), retry with the text match alone.
+async function fetchRelatedCards(creatureType) {
+    const safeType = creatureType.replace(/"/g, "");
+    const escapedType = escapeRegex(safeType);
+    const tagSlug = safeType.toLowerCase().trim().replace(/\s+/g, "-");
+    const base = `-t:"${safeType}" game:paper -o:changeling`;
+    const textMatch = `o:/\\b${escapedType}\\b/i`;
+    try {
+        return await fetchAllPages(`${base} (${textMatch} or otag:"typal-${tagSlug}") sort:edhrec`);
+    } catch (e) {
+        try {
+            return await fetchAllPages(`${base} ${textMatch} sort:edhrec`);
+        } catch (e2) {
+            if (e2.status === 404) throw new Error(`No related cards found for "${creatureType}"`);
+            throw e2;
+        }
+    }
+}
+
+/* ---------------- Fetch Generic Typal Support Cards ----------------
+   Unlike Related Cards, this query has NOTHING to do with the searched
+   creature type specifically — it's a fixed search for cards that let
+   you choose or share creature types in general ("typal-choose" and
+   "typal-share" are Oracle Tags for that), regardless of which type
+   you're currently browsing. -o:/\bprowl\b/ excludes Prowl (an old
+   Lorwyn-block mechanic whose reminder text happens to overlap this
+   otag search without being relevant typal support). Because this
+   query is type-independent, it's fetched and cached once per session
+   rather than once per creature type like fetchRelatedCards.
+*/
+async function fetchGenericTypalCards() {
+    const query = `sort:edhrec game:paper (otag:"typal-choose" or otag:"typal-share") -o:/\\bprowl\\b/`;
+    let url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}`;
+    let allCards = [];
+
+    while (url) {
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            if (response.status === 404) {
+                throw new Error("No generic typal support cards found");
+            }
+            throw new Error(`Scryfall returned HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        allCards = allCards.concat(data.data);
+        url = data.next_page || null;
+    }
+
+    return allCards;
+}
+
+// Shared by Related Cards and Generic Typal Support: renders one
+// ungrouped "All" section (labeled per `allLabel`) followed by
+// color-identity sub-sections using the same subset-membership rules
+// as the main Color Identity tab — but never rarity-sorted, since both
+// of these tabs are meant to stay in the order they were fetched in
+// (EDHREC popularity via sort:edhrec), not be re-sorted by rarity.
+function renderCardListWithColorSections(cards, allLabel) {
+    const container = document.getElementById("output");
+    container.innerHTML = "";
+
+    // Deduped by name (same convention as every other tab — different
+    // printings of the same anthem effect shouldn't show up twice), but
+    // never re-sorted: the fetch already asked Scryfall for sort:edhrec,
+    // and Map preserves each surviving card's original insertion order
+    // even when dedupeByName swaps in a lower-collector-number
+    // duplicate, so the EDHREC ordering carries through untouched.
+    const dedupedCards = dedupeByName(cards);
+
+    const fragment = document.createDocumentFragment();
+
+    const allHeaderHtml = `
+        ${allLabel} — ${dedupedCards.length} card${dedupedCards.length > 1 ? "s" : ""}
+    `;
+    fragment.appendChild(buildGroupBlock(allHeaderHtml, dedupedCards));
+
+    const toggleHtml = `
+        <label id="related-color-subset-toggle" class="checkbox-toggle-label">
+            <input type="checkbox" id="related-color-subset-checkbox" ${relatedColorIncludeSubsets ? "checked" : ""}>
+            Include sub-identities in color sections below
+        </label>
+    `;
+    container.appendChild(fragment);
+    container.insertAdjacentHTML("beforeend", toggleHtml);
+
+    const colorFragment = document.createDocumentFragment();
+    const colorGroups = buildColorGroups(dedupedCards, { sorted: false, includeSubsets: relatedColorIncludeSubsets });
+    for (const { label, cards: groupCards } of colorGroups) {
+        // Skip any color group whose membership is identical to the All
+        // section above — this happens whenever the union of every
+        // card's color identity in this list fills out a particular
+        // combination exactly (most commonly WUBRG, when the related
+        // cards collectively span all five colors), making that group
+        // redundant with All rather than a meaningful narrower slice.
+        // Only relevant with sub-identities on; with them off, this
+        // generally won't trigger since exact-match groups are smaller.
+        if (groupCards.length === dedupedCards.length) continue;
+
+        const headerHtml = `
+            ${label} — ${groupCards.length} card${groupCards.length > 1 ? "s" : ""}
+        `;
+        colorFragment.appendChild(buildGroupBlock(headerHtml, groupCards));
+    }
+
+    container.appendChild(colorFragment);
+}
+
+function renderRelatedCards(cards, creatureType) {
+    renderCardListWithColorSections(cards, `All cards that reference "${creatureType}"`);
+}
+
+function renderGenericTypalSupport(cards) {
+    renderCardListWithColorSections(cards, "All generic typal support cards");
+}
+
+/* ---------------- Fetch Cards ----------------
+   Scryfall's list pagination (per their /docs/api/lists) returns has_more
+   and next_page, and on the first page total_cards — that's the only
+   field we need for real progress, no guesswork required.
+*/
+async function fetchCardsByType(creatureType) {
+    // Quote the type so multi-word types (e.g. "Blood Elf") are treated as
+    // one phrase — Scryfall splits unquoted whitespace into separate terms,
+    // and escaped double quotes inside the value itself are stripped first
+    // to avoid breaking out of the quoted phrase.
+    const safeType = creatureType.replace(/"/g, "");
+    const query = `t:"${safeType}" game:paper unique:printings`;
+    let url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}`;
+    let allCards = [];
+    let totalCards = null;
+
+    try {
+        while (url) {
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                if (response.status === 404) {
+                    // Scryfall returns 404 with a warnings/details body when
+                    // a search matches zero cards, rather than an empty list.
+                    throw new Error(`No cards found for type "${creatureType}"`);
+                }
+                throw new Error(`Scryfall returned HTTP ${response.status}`);
+            }
+
+            const data = await response.json();
+
+            if (totalCards === null && typeof data.total_cards === "number") {
+                totalCards = data.total_cards;
+            }
+
+            allCards = allCards.concat(data.data);
+
+            const pct = totalCards
+                ? Math.min(100, Math.round((allCards.length / totalCards) * 100))
+                : 0;
+
+            document.getElementById("progress-bar").style.width = pct + "%";
+            document.getElementById("progress-text").textContent = `Loading… ${pct}%`;
+            document.getElementById("card-count").textContent =
+                totalCards
+                    ? `${allCards.length} of ${totalCards} cards loaded…`
+                    : `${allCards.length} cards loaded…`;
+
+            url = data.next_page || null;
+            // No artificial delay: Scryfall's own response latency already
+            // keeps this well under their ~10 req/s guidance for a search
+            // endpoint paginating at 175 cards/page.
+        }
+
+        document.getElementById("progress-bar").style.width = "100%";
+        document.getElementById("progress-text").textContent = "Loading complete.";
+        document.getElementById("card-count").textContent = `${allCards.length} cards loaded total.`;
+
+        return allCards;
+
+    } catch (error) {
+        document.getElementById("output").innerHTML =
+            `<div class="error">Failed to load data: ${error.message}</div>`;
+        return null;
+    }
+}
+
+/* ---------------- Group by Set ---------------- */
+function groupBySet(cards) {
+    const grouped = {};
+    for (const card of cards) {
+        if (!grouped[card.set]) grouped[card.set] = [];
+        grouped[card.set].push(card);
+    }
+    return grouped;
+}
+
+/* ---------------- Set Icon URLs (zero requests) ----------------
+   Scryfall hosts every set icon at a predictable static path on their
+   CDN (svgs.scryfall.io), so there is no need to fetch each set's
+   /sets/<code> endpoint just to read icon_svg_uri off it. This removes
+   the N+1 fetch fan-out entirely.
+*/
+function setIconUrl(setCode) {
+    return `https://svgs.scryfall.io/sets/${setCode}.svg`;
+}
+
+/* ---------------- Shared Rendering Helpers ----------------
+   Bonus and special are rarer than mythic per Scryfall's own rarity
+   scale (used on the power nine and timeshifted cards), so they're
+   ranked above mythic here rather than omitted.
+*/
+const rarityRank = {
+    bonus: 0,
+    special: 1,
+    mythic: 2,
+    rare: 3,
+    uncommon: 4,
+    common: 5
+};
+
+
+/* ---------------- Sorting & Price ---------------- */
+let sortMode = "rarity";
+
+function eurPrice(c) {
+    const v = parseFloat(c.prices && c.prices.eur);
+    return Number.isFinite(v) ? v : null;
+}
+function formatEur(c) {
+    const v = eurPrice(c);
+    return v === null ? "€–" : "€" + v.toFixed(2);
+}
+// The card's EUR price, linked to its Cardmarket page when Scryfall has one.
+function priceHtml(c) {
+    const url = c.purchase_uris && c.purchase_uris.cardmarket;
+    return url
+        ? `<a class="price-link" href="${escAttr(url)}" target="_blank" rel="noopener" title="Buy on Cardmarket">${formatEur(c)}</a>`
+        : formatEur(c);
+}
+function sortCards(cards) {
+    const byName = (a, b) => displayName(a).localeCompare(displayName(b));
+    const num = (x) => parseInt(x.collector_number, 10) || 0;
+    const cmp = {
+        rarity: (a, b) => rarityValue(a.rarity) - rarityValue(b.rarity),
+        name: byName,
+        cmc: (a, b) => (Number(effectiveCmc(a)) || 0) - (Number(effectiveCmc(b)) || 0),
+        priceLow: (a, b) => (eurPrice(a) ?? Infinity) - (eurPrice(b) ?? Infinity),
+        priceHigh: (a, b) => (eurPrice(b) ?? -1) - (eurPrice(a) ?? -1),
+        number: (a, b) => num(a) - num(b),
+    }[sortMode] || byName;
+    return [...cards].sort((a, b) => cmp(a, b) || byName(a, b));
+}
+
+/* ---------------- Saved Settings ---------------- */
+const SETTINGS_KEY = "cardBrowserSettings.v1";
+function saveSettings() {
+    try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+            type: document.getElementById("type-input").value,
+            groupMode, sortMode, commanderLegalOnly,
+            colorIncludeSubsets, relatedColorIncludeSubsets,
+            selectedCommander, matchCommanderColors,
+        }));
+    } catch (e) { /* storage unavailable — ignore */ }
+}
+function loadSettings() {
+    try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; }
+    catch (e) { return {}; }
+}
+
+function rarityValue(rarity) {
+    return rarityRank[rarity] ?? 99;
+}
+
+/* ---------------- Effective Mana Cost ----------------
+   Top-level mana_cost is empty on transform and modal-DFC layouts (per
+   Scryfall's Layouts and Faces docs) — the real costs live on each
+   face in card_faces instead. Split/flip cards don't have this problem;
+   their top-level mana_cost already combines both faces (e.g.
+   "{1}{R} // {W}"). So: use the top-level value if present, and only
+   fall back to combining card_faces when it's missing.
+*/
+function effectiveManaCost(c) {
+    if (c.mana_cost) return c.mana_cost;
+
+    if (Array.isArray(c.card_faces) && c.card_faces.length > 0) {
+        const faceCosts = c.card_faces
+            .map(f => f.mana_cost)
+            .filter(cost => cost); // drop faces with no cost (e.g. back side of some transforms)
+        if (faceCosts.length > 0) return faceCosts.join(" // ");
+    }
+
+    return "";
+}
+
+/* ---------------- Effective CMC ----------------
+   Scryfall's top-level cmc is occasionally null/missing on certain
+   printings (seen on some non-Angel creature types — Dragons, Eldrazi,
+   Merfolk — even though the card clearly has a real mana cost). Rather
+   than defaulting those to 0, which would misfile a real card into the
+   wrong bucket, derive the mana value directly from the mana cost
+   symbols per the actual game rule (203.3b / mana value calculation):
+   numbers in symbols sum directly, every other symbol (colored, hybrid,
+   Phyrexian, snow) counts as 1, and X/Y/Z count as 0 when not on the
+   stack. For multi-faced cards, each face's mana value is computed and
+   summed — this matches how Scryfall computes split-card cmc, and is a
+   reasonable single number to bucket a transform/MDFC card under too.
+*/
+function manaValueFromCost(manaCost) {
+    if (!manaCost) return 0;
+
+    const symbols = manaCost.match(/\{[^}]+\}/g) || [];
+    let total = 0;
+
+    for (const sym of symbols) {
+        const inner = sym.slice(1, -1); // strip { }
+
+        if (/^\d+$/.test(inner)) {
+            total += parseInt(inner, 10);
+            continue;
+        }
+        if (/^[xyz]$/i.test(inner)) {
+            continue; // X/Y/Z count as 0 outside the stack
+        }
+        // Hybrid symbols like "2/W" contribute the higher of the two
+        // options' numeric value; "W/U" (two colors) contributes 1.
+        if (inner.includes("/")) {
+            const parts = inner.split("/");
+            const numericParts = parts.filter(p => /^\d+$/.test(p)).map(Number);
+            total += numericParts.length > 0 ? Math.max(...numericParts) : 1;
+            continue;
+        }
+        // Any other symbol (colored W/U/B/R/G, Phyrexian, snow S, C) is 1.
+        total += 1;
+    }
+
+    return total;
+}
+
+function effectiveCmc(c) {
+    if (typeof c.cmc === "number" && Number.isFinite(c.cmc)) return c.cmc;
+
+    if (Array.isArray(c.card_faces) && c.card_faces.length > 0) {
+        // Only split cards actually add both halves' mana value together
+        // (comprehensive rules: a split card's mana value is the sum of
+        // both halves). Transform, modal DFC, reversible, and flip cards
+        // all use only the front face's value — the back face doesn't
+        // contribute (rule 202.3b: a transform card's back face is
+        // defined to have the SAME mana value as the front, not an
+        // additional one). Reversible cards in particular can have two
+        // completely unrelated — or, as with some alt-art Secret Lair
+        // prints, even identically-named — faces on opposite sides of
+        // one piece of cardstock, so summing them double-counts a card
+        // that should really just use its front face's cost.
+        if (c.layout === "split") {
+            return c.card_faces.reduce((sum, f) => sum + manaValueFromCost(f.mana_cost), 0);
+        }
+        return manaValueFromCost(c.card_faces[0].mana_cost);
+    }
+
+    return manaValueFromCost(c.mana_cost);
+}
+
+/* ---------------- Thumbnail Image URLs ----------------
+   Single-faced and split/flip cards have one piece of cardstock, so
+   image_uris lives at the top level. Transform and modal-DFC cards are
+   two physically distinct faces, each with its own image_uris — so for
+   those we return both URLs (front and back) rather than just one.
+   Each entry carries both a small (thumbnail) and normal (expanded)
+   size so the click-to-expand toggle has a larger image ready to swap in.
+*/
+function thumbnailUrls(c) {
+    if (c.image_uris && c.image_uris.small) {
+        return [{ small: c.image_uris.small, normal: c.image_uris.normal || c.image_uris.small }];
+    }
+
+    if (Array.isArray(c.card_faces)) {
+        return c.card_faces
+            .filter(f => f.image_uris && f.image_uris.small)
+            .map(f => ({ small: f.image_uris.small, normal: f.image_uris.normal || f.image_uris.small }));
+    }
+
+    return [];
+}
+
+/* ---------------- Display Name ----------------
+   Scryfall's name field joins both faces with " // ", which is the
+   right call for genuinely two-named cards (Wear // Tear, Archangel
+   Avacyn // Avacyn, the Purifier). But reversible cards can have the
+   exact same name printed on both sides (e.g. some Secret Lair alt-art
+   reprints), where the literal name field becomes "X // X" — collapse
+   that specific case down to just "X" for display, since showing a
+   card's name twice implies it's two different things when it isn't.
+*/
+function displayName(c) {
+    const halves = c.name.split(" // ");
+    if (halves.length === 2 && halves[0] === halves[1]) return halves[0];
+    return c.name;
+}
+
+/* ---------------- Oracle Text ----------------
+   Top-level oracle_text is null for split/flip/transform/MDFC cards —
+   each face carries its own oracle_text in card_faces instead. We build
+   one block per face when that's the case, labeled by face name, so a
+   transform card's front and back rules text are both visible and not
+   run together as if they were one card.
+*/
+function oracleFaces(c) {
+    if (c.oracle_text) {
+        return [{ name: null, text: c.oracle_text }];
+    }
+
+    if (Array.isArray(c.card_faces)) {
+        return c.card_faces
+            .filter(f => f.oracle_text)
+            .map(f => ({ name: f.name, text: f.oracle_text }));
+    }
+
+    return [];
+}
+
+// Inline mana/tap symbols inside oracle text (e.g. "{T}: Add {W}.") reuse
+// the same symbology lookup table as costs, but oracle text is prose with
+// symbols mixed in rather than a pure cost string, and uses a smaller
+// icon size class so it sits naturally inside a line of text.
+function renderOracleText(text) {
+    const escaped = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+    return escaped
+        .replace(/\{[^}]+\}/g, (match) => {
+            const svgUri = symbolUrlMap && symbolUrlMap.get(match);
+            if (svgUri) {
+                return `<img class="oracle-symbol" src="${svgUri}" alt="${match}" loading="lazy">`;
+            }
+            return match;
+        })
+        .replace(/\n/g, "<br>");
+}
+
+let cardRowCounter = 0;
+
+const cardRegistry = new Map(); // displayName (lowercased) -> card, for list add/remove
+
+function escAttr(v) {
+    return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+function cardRowHtml(c, opts = {}) {
+    cardRegistry.set(displayName(c).toLowerCase(), c);
+    const rowId = `card-row-${cardRowCounter++}`;
+    const thumbs = thumbnailUrls(c);
+    const faces = oracleFaces(c);
+
+    const thumbHtml = thumbs.length > 0
+        ? thumbs.map(img =>
+            `<img class="card-thumb" data-src="${img.small}" data-full-src="${img.normal}" alt="${displayName(c)}" loading="lazy">`
+          ).join("")
+        : `<div class="card-thumb-placeholder"></div>`;
+
+    const oracleHtml = faces.length > 0
+        ? faces.map(f => `
+            <div class="oracle-face-block">
+                ${f.name ? `<div class="oracle-face-label">${f.name}</div>` : ""}
+                <div>${renderOracleText(f.text)}</div>
+            </div>
+          `).join("")
+        : `<div class="oracle-face-block"><em>No Oracle text.</em></div>`;
+
+    const inner = `
+            <div class="card-row">
+                <div class="card-thumbs">${thumbHtml}</div>
+                <div class="card-main">
+                    <div class="card-name">
+                        <a href="${c.scryfall_uri}" target="_blank" rel="noopener">${displayName(c)}</a>
+                    </div>
+                    <div class="card-meta-row">
+                        <span class="card-meta-text">#${c.collector_number}</span>
+                        <span class="card-meta-divider">·</span>
+                        <span class="rarity-badge rarity-${c.rarity}">${c.rarity.toUpperCase()}</span>
+                        <span class="card-meta-divider">·</span>
+                        <span class="card-meta-text">CMC ${effectiveCmc(c)}</span>
+                        <span class="card-meta-divider">·</span>
+                        <span class="mana-cost-group">${renderManaCost(effectiveManaCost(c))}</span>
+                        <span class="card-meta-divider">·</span>
+                        <span class="card-meta-text">${priceHtml(c)}</span>
+                        ${renderColorIdentity(c.color_identity)}
+                    </div>
+                    ${opts.tagSlot ? `<div class="card-tags" data-oid="${oracleIdOf(c) || ""}"><span class="tag-loading">Loading oracle tags… (first load downloads ~18 MB)</span></div>` : ""}
+                    <div class="card-actions">
+                        <button type="button" class="text-toggle-btn" data-target="${rowId}">Show rules text</button>
+                        ${opts.bare ? "" : (opts.selectCommander ? commanderSelectBtnHtml(c) : listToggleBtnHtml(c))}
+                    </div>
+                    <div class="oracle-text-panel" id="${rowId}" hidden>${oracleHtml}</div>
+                </div>
+            </div>
+    `;
+    return opts.bare ? inner : `<li>${inner}</li>`;
+}
+
+// Prepends an extra metadata span at the start of a card row's meta-row,
+// followed by a divider. Used by the Top Commanders tab to show EDHREC's
+// rank/deck-count ahead of the card's own collector number/rarity/CMC,
+// while reusing cardRowHtml as-is rather than duplicating its markup.
+function prependRowMeta(rowHtml, metaHtml) {
+    return rowHtml.replace(
+        /<div class="card-meta-row">/,
+        `<div class="card-meta-row"><span class="card-meta-text">${metaHtml}</span><span class="card-meta-divider">·</span>`
+    );
+}
+
+// Expands or collapses a single thumbnail. Promotes data-full-src to a
+// real src only the first time an image is expanded (removing the
+// attribute afterward so repeated toggles never re-trigger a fetch).
+// The .expanded class is also applied to the image's parent .card-thumbs
+// wrapper, which is what lets two faces of a transform/MDFC card size
+// themselves to share the row evenly (see .card-thumb.expanded's
+// flex: 1 1 0 rule) rather than each claiming a large fixed width and
+// wrapping onto separate lines.
+function setThumbExpanded(thumb, expanding) {
+    thumb.classList.toggle("expanded", expanding);
+    if (thumb.parentElement) {
+        thumb.parentElement.classList.toggle("expanded", expanding);
+    }
+    if (expanding && thumb.dataset.fullSrc) {
+        // Drop loading="lazy" before swapping in the full-size image.
+        // The attribute is meant to defer an INITIAL fetch until the
+        // element nears the viewport; it doesn't interact well with a
+        // later programmatic src swap on an element the browser may
+        // already consider "handled" from its first (small) load, which
+        // could cause the new request to not be prioritized properly —
+        // by the time we're expanding, the load is explicitly requested
+        // by the person, not something to defer.
+        thumb.removeAttribute("loading");
+        thumb.src = thumb.dataset.fullSrc;
+        delete thumb.dataset.fullSrc;
+    }
+}
+
+// Promotes every still-pending thumbnail's data-src to a real src within
+// the given container, triggering the browser to actually fetch them.
+// Used two ways: lazily, once per group on first expand (buildGroupBlock
+// below), and immediately for the flat Top Commanders list, which has no
+// collapsible wrapper to hang a lazy trigger off of.
+function loadPendingThumbnails(container) {
+    for (const img of container.querySelectorAll("img.card-thumb[data-src]")) {
+        img.src = img.dataset.src;
+        img.removeAttribute("data-src");
+    }
+}
+
+function buildGroupBlock(headerHtml, cards) {
+    const block = document.createElement("div");
+    block.className = "set-block";
+
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.innerHTML = headerHtml;
+
+    const ul = document.createElement("ul");
+    // Single innerHTML write per group instead of one appendChild per card.
+    ul.innerHTML = cards.map(c => cardRowHtml(c)).join("");
+
+    details.appendChild(summary);
+    details.appendChild(ul);
+    block.appendChild(details);
+
+    // Lazy-load card images only when this group is actually opened, and
+    // only the first time it's opened — swapping data-src to src is what
+    // triggers the browser to fetch the image, so collapsed groups never
+    // cost a single image request. If the global "Show Full Images"
+    // toggle is currently on, newly-loaded thumbnails are expanded to
+    // full size immediately too, so opening a group later stays
+    // consistent with whatever the person last chose — the global
+    // toggle never force-opens groups itself, but groups opened
+    // afterward should still match its current state.
+    details.addEventListener("toggle", () => {
+        if (!details.open) return;
+        loadPendingThumbnails(ul);
+        if (allImagesExpanded) {
+            for (const thumb of ul.querySelectorAll("img.card-thumb")) {
+                setThumbExpanded(thumb, true);
+            }
+        }
+    });
+
+    return block;
+}
+
+/* ---------------- Render: Grouped by Set ---------------- */
+function renderBySet(grouped) {
+    const container = document.getElementById("output");
+    container.innerHTML = "";
+
+    const excluded = new Set(["sld", "prm", "plst"]);
+
+    // Exclude any set whose name contains "promo" and whose set code is
+    // exactly 4 characters (e.g. various yearly/box "Promos" sets), in
+    // addition to the fixed exclusion list above.
+    function isExcluded(code) {
+        if (excluded.has(code)) return true;
+        const setName = grouped[code][0].set_name;
+        return code.length === 4 && /promo/i.test(setName);
+    }
+
+    // Dedupe each set's cards once up front (rather than per-iteration
+    // below), so set ordering by density reflects the actual displayed
+    // count, not the raw printing count including name duplicates.
+    const dedupedBySet = {};
+    for (const code of Object.keys(grouped)) {
+        dedupedBySet[code] = dedupeByName(grouped[code]);
+    }
+
+    const sortedSets = Object.keys(grouped)
+        .filter(code => !isExcluded(code))
+        .sort((a, b) => dedupedBySet[b].length - dedupedBySet[a].length);
+
+    const fragment = document.createDocumentFragment();
+
+    for (const setCode of sortedSets) {
+        const cards = sortCards(dedupedBySet[setCode]);
+        const setName = cards[0].set_name;
+        const icon = setIconUrl(setCode);
+
+        const headerHtml = `
+            <img class="set-icon" src="${icon}" loading="lazy" onerror="this.style.visibility='hidden'">
+            ${setName} (${setCode.toUpperCase()}) — ${cards.length} card${cards.length > 1 ? "s" : ""}
+            <span class="booster-link-slot" data-set="${escAttr(setCode)}"></span>
+        `;
+
+        fragment.appendChild(buildGroupBlock(headerHtml, cards));
+    }
+
+    container.appendChild(fragment);
+    addBoosterLinks(container);
+}
+
+// Sets that have boosters in the suite's price data get a link to those boosters'
+// prices. The set list loads in the background, so the links appear a moment later.
+async function addBoosterLinks(container) {
+    if (!window.MTGSuite) return;
+    const codes = await MTGSuite.boosterSetCodes();
+    for (const slot of container.querySelectorAll(".booster-link-slot[data-set]")) {
+        const code = slot.dataset.set;
+        if (!codes.has(code)) continue;
+        slot.outerHTML = `<a class="booster-link" href="${escAttr(MTGSuite.appUrl("boosters", { set: code }))}" target="_blank" rel="noopener" title="Cheapest UK and EU booster prices for this set">Booster prices ↗</a>`;
+    }
+}
+
+/* ---------------- Render: Grouped by CMC ----------------
+   Grouping by set legitimately allows the same card name to appear once
+   per set (different printings), but grouping by CMC needs each card
+   name to appear exactly once across the ENTIRE result set — otherwise
+   a card with multiple printings (each carrying the same CMC) would be
+   double-counted within its bucket. So this dedupes globally across all
+   cards first, then buckets the deduped list by mana value.
+*/
+function renderByCMC(allCards) {
+    const container = document.getElementById("output");
+    container.innerHTML = "";
+
+    const dedupedGlobally = dedupeByName(allCards);
+
+    // Bucket by effectiveCmc rather than the raw field: Scryfall's
+    // top-level cmc is occasionally null/missing on some printings even
+    // when the card has a real mana cost (observed on some Dragon,
+    // Eldrazi, and Merfolk cards). effectiveCmc falls back to computing
+    // the actual mana value from the cost symbols in that case, so a
+    // real card never gets misfiled into CMC 0 just because one field
+    // was missing. This also guarantees the bucket key is always a
+    // genuine, consistent number — Object.keys() always returns strings,
+    // so without this a card with a missing cmc would create a bucket
+    // keyed by the string "undefined", which doesn't match any numeric
+    // key produced by sorting, and the resulting lookup miss is what
+    // caused the earlier crash.
+    const byCmc = {};
+    for (const c of dedupedGlobally) {
+        const key = effectiveCmc(c);
+        if (!byCmc[key]) byCmc[key] = [];
+        byCmc[key].push(c);
+    }
+
+    const sortedCmcKeys = Object.keys(byCmc)
+        .map(Number)
+        .sort((a, b) => a - b);
+
+    const fragment = document.createDocumentFragment();
+
+    for (const cmcValue of sortedCmcKeys) {
+        const cards = sortCards(byCmc[cmcValue]);
+
+        const headerHtml = `
+            CMC ${cmcValue} — ${cards.length} card${cards.length > 1 ? "s" : ""}
+        `;
+
+        fragment.appendChild(buildGroupBlock(headerHtml, cards));
+    }
+
+    container.appendChild(fragment);
+}
+
+/* ---------------- Render: Grouped by Color Identity ----------------
+   Groups by the card's exact color_identity combination (e.g. a mono-W
+   card and a WU card are different groups) rather than splitting into
+   one bucket per individual color — a WU card isn't "half in the W
+   group and half in the U group," it's a single distinct identity, so
+   this is a strict partition like CMC, not a multi-membership grouping
+   like Oracle Tag. Colors within a combination are always shown in
+   WUBRG order (the game's canonical color order) regardless of the
+   order Scryfall returns them in.
+
+   UPDATE: groups now use SUBSET membership rather than exact-match —
+   a White/Black/Red group includes every card whose identity is a
+   subset of {W,B,R} (so mono-W, mono-B, mono-R, WB, WR, BR, Colorless,
+   and exact WBR cards all show up there too). This matches how a real
+   deck works: a Mardu (WBR) Commander deck can play any card whose
+   color identity fits within WBR, not just cards that are exactly
+   tri-color. Groups are still only created for combinations that
+   actually occur as someone's exact identity in the data (otherwise
+   we'd generate all 32 theoretical WUBRG combinations regardless of
+   relevance), but each group's CONTENTS now include every subset.
+*/
+const WUBRG = ["W", "U", "B", "R", "G"];
+const COLOR_NAMES = { W: "White", U: "Blue", B: "Black", R: "Red", G: "Green" };
+
+function colorIdentityKey(colors) {
+    if (!colors || colors.length === 0) return "C"; // Colorless
+    return WUBRG.filter(c => colors.includes(c)).join("");
+}
+
+function colorIdentityLabel(key) {
+    if (key === "C") return "Colorless";
+    return key.split("").map(c => COLOR_NAMES[c]).join(" / ");
+}
+
+// True if every color in `subsetKey` also appears in `supersetKey`.
+// Colorless ("C") is a subset of everything, including itself.
+function isColorSubset(subsetKey, supersetKey) {
+    if (subsetKey === "C") return true;
+    if (supersetKey === "C") return false;
+    return subsetKey.split("").every(c => supersetKey.includes(c));
+}
+
+// Shared color-identity grouping logic, used by both renderByColor and
+// the color-identity sections under Related Cards / Generic Typal
+// Support. Returns an array of { key, label, cards } in display order.
+// `sorted` controls whether each group's cards get rarity-sorted (the
+// main Color Identity tab does; Related Cards and Generic Typal Support
+// deliberately don't, since those stay in EDHREC-popularity order).
+// `includeSubsets` controls the membership rule itself: true (default)
+// means a White/Black/Red group includes every card whose identity
+// fits within WBR (mono-W, mono-B, mono-R, WB, WR, BR, Colorless, and
+// exact WBR cards all show up there) — false switches to a strict
+// partition instead, where each card appears in exactly one group
+// matching its precise identity, same convention as the CMC/Set tabs.
+function buildColorGroups(allCards, { sorted, includeSubsets = true }) {
+    const dedupedGlobally = dedupeByName(allCards);
+
+    // First pass: each card's OWN exact identity, used to decide which
+    // combination-groups should exist at all (always), and also IS the
+    // membership rule itself when includeSubsets is false.
+    const existingKeys = new Set();
+    for (const c of dedupedGlobally) {
+        existingKeys.add(colorIdentityKey(c.color_identity));
+    }
+
+    const sortedKeys = [...existingKeys].sort((a, b) => {
+        const lenA = a === "C" ? 0 : a.length;
+        const lenB = b === "C" ? 0 : b.length;
+        if (lenA !== lenB) return lenA - lenB;
+        return a.localeCompare(b);
+    });
+
+    return sortedKeys.map(key => {
+        let cards = dedupedGlobally.filter(c => {
+            const cardKey = colorIdentityKey(c.color_identity);
+            return includeSubsets ? isColorSubset(cardKey, key) : cardKey === key;
+        });
+        if (sorted) {
+            cards = sortCards(cards);
+        }
+        return { key, label: colorIdentityLabel(key), cards };
+    });
+}
+
+function renderByColor(allCards) {
+    const container = document.getElementById("output");
+    container.innerHTML = "";
+
+    const toggleHtml = `
+        <label id="color-subset-toggle" class="checkbox-toggle-label">
+            <input type="checkbox" id="color-subset-checkbox" ${colorIncludeSubsets ? "checked" : ""}>
+            Include sub-identities (e.g. White also appears in White/Black, White/Blue, etc.)
+        </label>
+    `;
+    container.insertAdjacentHTML("beforeend", toggleHtml);
+
+    const groups = buildColorGroups(allCards, { sorted: true, includeSubsets: colorIncludeSubsets });
+    const fragment = document.createDocumentFragment();
+
+    for (const { label, cards } of groups) {
+        const headerHtml = `
+            ${label} — ${cards.length} card${cards.length > 1 ? "s" : ""}
+        `;
+        fragment.appendChild(buildGroupBlock(headerHtml, cards));
+    }
+
+    container.appendChild(fragment);
+}
+
+/* ---------------- Render: Grouped by Keyword ----------------
+   Like Oracle Tag, this is NOT a strict partition: a card with both
+   Flying and Vigilance legitimately belongs in both groups. keywords
+   is a plain array straight on the Card object (no separate fetch
+   needed, unlike Oracle Tag's bulk file), so this only needs the cards
+   already in hand.
+*/
+function renderByKeyword(allCards) {
+    const container = document.getElementById("output");
+    container.innerHTML = "";
+
+    const dedupedGlobally = dedupeByName(allCards);
+
+    const byKeyword = {};
+    const NONE = "No keywords";
+
+    for (const c of dedupedGlobally) {
+        const keywords = Array.isArray(c.keywords) ? c.keywords : [];
+        if (keywords.length === 0) {
+            if (!byKeyword[NONE]) byKeyword[NONE] = [];
+            byKeyword[NONE].push(c);
+            continue;
+        }
+        for (const kw of keywords) {
+            if (!byKeyword[kw]) byKeyword[kw] = [];
+            byKeyword[kw].push(c);
+        }
+    }
+
+    // Most common keyword first, with "No keywords" always last
+    // regardless of size, since it's a fallback bucket rather than a
+    // meaningful category — same convention as Oracle Tag's Untagged.
+    const sortedKeywords = Object.keys(byKeyword).sort((a, b) => {
+        if (a === NONE) return 1;
+        if (b === NONE) return -1;
+        return byKeyword[b].length - byKeyword[a].length;
+    });
+
+    const fragment = document.createDocumentFragment();
+
+    for (const kw of sortedKeywords) {
+        const cards = sortCards(byKeyword[kw]);
+
+        const headerHtml = `
+            ${kw} — ${cards.length} card${cards.length > 1 ? "s" : ""}
+        `;
+
+        fragment.appendChild(buildGroupBlock(headerHtml, cards));
+    }
+
+    container.appendChild(fragment);
+}
+
+/* ---------------- Oracle Tags Data ----------------
+   Oracle tags aren't on the Card object at all — Scryfall confirms there
+   is no per-card tags field, only a search filter (otag:) and a separate
+   daily bulk-data export. To group by tag we have to fetch that bulk
+   file once, build oracle_id -> [tag names] ourselves, and reuse it for
+   the rest of the session. This is fetched lazily (only when Oracle Tag
+   mode is actually selected) since the file is large — tens of MB — and
+   would be wasteful to download for people who never use this view.
+
+   The bulk-data listing endpoint is fetched first (small) to get the
+   *current* timestamped download_uri, since Scryfall regenerates this
+   file daily at a new URL rather than keeping a fixed address.
+*/
+let tagMapPromise = null; // Cached across the whole session once loaded.
+
+/* ---- Tiny IndexedDB key/value store, so the (large) tag data only has to
+   be obtained once per browser. Every call fails soft. ---- */
+function idbOpen() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open("cardBrowser", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("kv");
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+async function idbGet(key) {
+    try {
+        const db = await idbOpen();
+        return await new Promise((resolve) => {
+            const r = db.transaction("kv").objectStore("kv").get(key);
+            r.onsuccess = () => resolve(r.result || null);
+            r.onerror = () => resolve(null);
+        });
+    } catch (e) { return null; }
+}
+async function idbSet(key, value) {
+    try {
+        const db = await idbOpen();
+        await new Promise((resolve) => {
+            const tx = db.transaction("kv", "readwrite");
+            tx.objectStore("kv").put(value, key);
+            tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+        });
+    } catch (e) {}
+}
+
+// Scryfall's oracle-tags bulk file is gzipped JSONL (one record per line).
+// Records are tag -> taggings; this also tolerates a flat per-tagging
+// shape or a plain JSON array, since the format isn't formally documented.
+// Output direction: given a card's oracle_id, which tags does it have.
+function addTagEntry(map, entry) {
+    if (!entry || typeof entry !== "object") return;
+    const label = entry.label || entry.name || entry.tag || entry.slug;
+    const add = (oid) => {
+        if (!oid || !label) return;
+        if (!map.has(oid)) map.set(oid, new Set());
+        map.get(oid).add(label);
+    };
+    if (Array.isArray(entry.taggings)) for (const t of entry.taggings) add(t && t.oracle_id);
+    if (Array.isArray(entry.oracle_ids)) for (const id of entry.oracle_ids) add(id);
+    if (entry.oracle_id) add(entry.oracle_id);
+}
+
+async function gunzipIfNeeded(buffer) {
+    const bytes = new Uint8Array(buffer);
+    if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+        if (typeof DecompressionStream === "undefined") {
+            throw new Error("this browser can't unzip .gz files");
+        }
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        return await new Response(stream).text();
+    }
+    return new TextDecoder().decode(bytes);
+}
+
+function parseTagText(text) {
+    const trimmed = text.trim();
+    const map = new Map();
+    let firstRecord = null;
+    if (trimmed.startsWith("[")) {
+        const list = JSON.parse(trimmed);
+        firstRecord = list[0];
+        for (const entry of list) addTagEntry(map, entry);
+    } else {
+        for (const line of trimmed.split("\n")) {
+            if (!line.trim()) continue;
+            const entry = JSON.parse(line);
+            if (firstRecord === null) firstRecord = entry;
+            addTagEntry(map, entry);
+        }
+    }
+    if (map.size === 0) {
+        const keys = firstRecord && typeof firstRecord === "object" ? Object.keys(firstRecord).join(", ") : "none";
+        throw new Error(`no tagged cards found (first record's fields: ${keys})`);
+    }
+    return map;
+}
+
+async function loadOracleTagMap(onProgress) {
+    if (tagMapPromise) return tagMapPromise;
+
+    tagMapPromise = (async () => {
+        const saved = await idbGet("oracleTagMap");
+        if (saved instanceof Map && saved.size > 0) return saved;
+
+        let downloadUri = null;
+        const fail = (step, e) => {
+            const err = new Error(e && e.message ? e.message : String(e));
+            err.step = step; err.downloadUri = downloadUri;
+            return err;
+        };
+
+        let meta;
+        try {
+            const metaResponse = await fetch("https://api.scryfall.com/bulk-data/oracle-tags");
+            if (!metaResponse.ok) throw new Error(`HTTP ${metaResponse.status}`);
+            meta = await metaResponse.json();
+            downloadUri = meta.jsonl_download_uri || meta.download_uri;
+        } catch (e) { throw fail("lookup", e); }
+
+        const fileUri = meta.jsonl_download_uri || meta.download_uri;
+        downloadUri = fileUri;
+        if (!fileUri) throw fail("lookup", new Error("listing has no download link"));
+
+        if (onProgress) {
+            const size = meta.compressed_size || meta.size;
+            const sizeMb = size ? (size / 1_000_000).toFixed(0) : "?";
+            onProgress(`Downloading oracle tag data (~${sizeMb} MB, first time only)…`);
+        }
+
+        let map;
+        try {
+            const fileResponse = await fetch(fileUri);
+            if (!fileResponse.ok) throw new Error(`HTTP ${fileResponse.status}`);
+            map = parseTagText(await gunzipIfNeeded(await fileResponse.arrayBuffer()));
+        } catch (e) { throw fail("download", e); }
+
+        idbSet("oracleTagMap", map);
+        if (onProgress) onProgress(null);
+        return map;
+    })();
+
+    // A failed attempt must not be cached, or every later call this
+    // session would instantly fail the same way.
+    tagMapPromise.catch(() => { tagMapPromise = null; });
+    return tagMapPromise;
+}
+
+// Manual fallback: the browser may block the direct download (the file
+// is hosted on a different domain that may not allow it), so the person
+// can download the file themselves and hand it over. Saved for next time.
+async function importTagFile(file) {
+    const map = parseTagText(await gunzipIfNeeded(await file.arrayBuffer()));
+    tagMapPromise = Promise.resolve(map);
+    await idbSet("oracleTagMap", map);
+}
+
+function tagErrorHtml(err) {
+    const where = err && err.step === "download"
+        ? "The tag file itself couldn't be downloaded (your browser may be blocking the cross-site download)."
+        : "Couldn't reach Scryfall's oracle tag listing.";
+    const link = err && err.downloadUri
+        ? `<a href="${escAttr(err.downloadUri)}" target="_blank" rel="noopener">1. Download the tag file</a> — then `
+        : "";
+    return `${where} <em>(${escAttr(err && err.message || err)})</em><br>
+        <span class="tag-help">${link}${link ? "2. " : ""}<label class="action-btn tag-file-label">Choose downloaded file<input type="file" class="tag-file-input" hidden></label>
+        — it's saved in this browser, so this is a one-off.</span>`;
+}
+
+// oracle_id is absent on the top-level object for reversible_card layout
+// specifically — it lives on each face instead in that one case.
+function oracleIdOf(c) {
+    if (c.oracle_id) return c.oracle_id;
+    if (Array.isArray(c.card_faces) && c.card_faces[0] && c.card_faces[0].oracle_id) {
+        return c.card_faces[0].oracle_id;
+    }
+    return null;
+}
+
+async function renderByTag(allCards) {
+    const container = document.getElementById("output");
+    container.innerHTML = `<div class="loading-box">Loading oracle tag data…</div>`;
+
+    let tagMap;
+    try {
+        tagMap = await loadOracleTagMap((message) => {
+            if (message) {
+                container.innerHTML = `<div class="loading-box">${message}</div>`;
+            }
+        });
+    } catch (error) {
+        container.innerHTML = `<div class="error">${tagErrorHtml(error)}</div>`;
+        return;
+    }
+
+    const dedupedGlobally = dedupeByName(allCards);
+
+    // Unlike Set or CMC, tags are NOT a strict partition — one card can
+    // (and very often does) have several tags, so it legitimately
+    // belongs in multiple groups at once. A card with no indexed tags
+    // at all is filed under a dedicated "Untagged" bucket rather than
+    // silently dropped, so the total count is still visible.
+    const byTag = {};
+    const UNTAGGED = "Untagged";
+
+    for (const c of dedupedGlobally) {
+        const oracleId = oracleIdOf(c);
+        const tags = oracleId ? tagMap.get(oracleId) : null;
+
+        if (!tags || tags.size === 0) {
+            if (!byTag[UNTAGGED]) byTag[UNTAGGED] = [];
+            byTag[UNTAGGED].push(c);
+            continue;
+        }
+
+        for (const tag of tags) {
+            if (!byTag[tag]) byTag[tag] = [];
+            byTag[tag].push(c);
+        }
+    }
+
+    // Sort tags by how many cards matched (most common first), with
+    // Untagged always pushed to the very end regardless of its count,
+    // since it's a fallback bucket rather than a meaningful category.
+    const sortedTags = Object.keys(byTag).sort((a, b) => {
+        if (a === UNTAGGED) return 1;
+        if (b === UNTAGGED) return -1;
+        return byTag[b].length - byTag[a].length;
+    });
+
+    container.innerHTML = "";
+    const fragment = document.createDocumentFragment();
+
+    for (const tag of sortedTags) {
+        const cards = sortCards(byTag[tag]);
+
+        const headerHtml = `
+            ${tag} — ${cards.length} card${cards.length > 1 ? "s" : ""}
+        `;
+
+        fragment.appendChild(buildGroupBlock(headerHtml, cards));
+    }
+
+    container.appendChild(fragment);
+}
+
+/* ---------------- EDHREC Top Commanders ----------------
+   This is fundamentally different from the other three modes: it is
+   NOT a grouping of the cards already fetched from Scryfall. EDHREC's
+   "top commanders for a tribe" ranking is an independently-sourced,
+   community-deck-derived statistic that has no equivalent in Scryfall's
+   data at all, so this fetches and displays EDHREC's own list directly
+   rather than bucketing lastCards.
+
+   EDHREC has no official, documented API. This calls json.edhrec.com,
+   the same backend EDHREC's own site uses internally — confirmed by
+   reverse-engineering (see e.g. https://github.com/sigiltenebrae/edhrec_scraper/issues/1
+   for the /pages/cards/{slug}.json and /pages/commanders/{slug}.json
+   pattern this mirrors for /pages/tags/{slug}.json). Because it's
+   undocumented and unsupported by EDHREC, there is no fallback if it
+   fails — a CORS rejection or a shape change on their end will surface
+   as a plain error here rather than silently degrading.
+*/
+let commanderDataCache = new Map(); // tag slug -> parsed result, per session.
+
+// EDHREC tag slugs are usually the plural ("angels") but some types are
+// already collective ("merfolk") or have irregular plurals ("elves",
+// "faeries"), so several candidates are tried in order until one exists.
+function edhrecTagSlugs(creatureType) {
+    const lower = creatureType.toLowerCase().trim().replace(/\s+/g, "-");
+    const out = [];
+    if (lower.endsWith("s")) out.push(lower);
+    else {
+        out.push(lower + "s", lower);
+        if (/[^aeiou]y$/.test(lower)) out.push(lower.slice(0, -1) + "ies");
+        if (lower.endsWith("fe")) out.push(lower.slice(0, -2) + "ves");
+        else if (lower.endsWith("f")) out.push(lower.slice(0, -1) + "ves");
+    }
+    return [...new Set(out)];
+}
+
+async function renderTopCommanders(creatureType) {
+    const container = document.getElementById("output");
+    const slugs = edhrecTagSlugs(creatureType);
+
+    for (const slug of slugs) {
+        if (commanderDataCache.has(slug)) {
+            await renderCommanderList(commanderDataCache.get(slug), creatureType, slug);
+            return;
+        }
+    }
+
+    let topCommandersList = null;
+    let usedSlug = null;
+    const problems = [];
+
+    for (const slug of slugs) {
+        container.innerHTML = `<div class="loading-box">Fetching top commanders from EDHREC… (trying tag "${slug}")</div>`;
+        const url = `https://json.edhrec.com/pages/tags/${encodeURIComponent(slug)}.json`;
+        try {
+            const response = await fetch(url);
+            if (!response.ok) {
+                problems.push(`"${slug}": HTTP ${response.status}`);
+                continue;
+            }
+            const data = await response.json();
+            const cardlists = data && data.container && data.container.json_dict && data.container.json_dict.cardlists;
+            const found = Array.isArray(cardlists)
+                ? cardlists.find(cl => cl.tag === "topcommanders" || cl.header === "Top Commanders")
+                : null;
+            if (!found || !Array.isArray(found.cardviews)) {
+                problems.push(`"${slug}": no Top Commanders list in the response`);
+                continue;
+            }
+            topCommandersList = found;
+            usedSlug = slug;
+            break;
+        } catch (error) {
+            problems.push(`"${slug}": ${error.message}`);
+        }
+    }
+
+    if (!topCommandersList) {
+        container.innerHTML = `<div class="error">Couldn't load EDHREC data for ${creatureType}. Tried ${problems.join("; ")}. EDHREC has no official API and this app guesses tag names from the creature type, so an unusual name, a missing tag, or a CORS restriction may be why.</div>`;
+        return;
+    }
+
+    commanderDataCache.set(usedSlug, topCommandersList.cardviews);
+    await renderCommanderList(topCommandersList.cardviews, creatureType, usedSlug);
+}
+
+/* ---------------- Resolve EDHREC Names to Scryfall Cards ----------------
+   EDHREC's cardviews only give a name and deck-count stats — no card
+   data (mana cost, image, oracle text, etc). To display these the same
+   way as every other tab, we look each name up via Scryfall's
+   /cards/collection endpoint, which accepts up to 75 {name: "..."}
+   identifiers in a single POST and returns full Card objects, with any
+   unmatched names reported separately rather than breaking the request.
+
+   One wrinkle: EDHREC sometimes lists Partner/Background commander
+   PAIRS joined with " // " (e.g. "Akroma, Vision of Ixidor // Radiant,
+   Serra Archangel") even though these are two separate, independent
+   cards rather than one physical two-faced card. A literal lookup of
+   the combined string will fail for those (Scryfall only uses " // "
+   for genuine multi-faced cards), so on a miss we retry using just the
+   first name before the separator.
+*/
+// Looks up a list of card names: batch /cards/collection (≤75 per request,
+// paper cards only), then exact/fuzzy /cards/named for every miss.
+async function resolveNames(names) {
+    const byName = new Map();
+    for (let i = 0; i < names.length; i += 75) {
+        const chunk = names.slice(i, i + 75);
+        const response = await fetch("https://api.scryfall.com/cards/collection", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ identifiers: chunk.map(name => ({ name })) })
+        });
+        if (!response.ok) {
+            throw new Error(`Scryfall collection lookup returned HTTP ${response.status}`);
+        }
+        const result = await response.json();
+        for (const card of result.data) {
+            // Art series / memorabilia cards share front-face names with
+            // real cards; only paper-game cards have a `games` entry for paper.
+            if (Array.isArray(card.games) && card.games.includes("paper")) {
+                byName.set(card.name.toLowerCase(), card);
+                // Also index by front-face name, so "Esika, God of the Tree"
+                // matches the full "Esika… // Esika…" card.
+                const front = card.name.split(" // ")[0].toLowerCase();
+                if (!byName.has(front)) byName.set(front, card);
+            }
+        }
+    }
+
+    const missing = names.filter(n => !byName.has(n.toLowerCase()));
+    await Promise.all(missing.map(async (originalName) => {
+        try {
+            let cardResponse = await fetch(
+                `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(originalName)}`
+            );
+            // Fuzzy matching a " // " string could latch onto just one
+            // half of a partner pair, so pairs get exact matching only.
+            if (!cardResponse.ok && !originalName.includes(" // ")) {
+                cardResponse = await fetch(
+                    `https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(originalName)}`
+                );
+            }
+            if (cardResponse.ok) {
+                byName.set(originalName.toLowerCase(), await cardResponse.json());
+            }
+        } catch {
+            // Non-fatal — shows "Not found on Scryfall" in the list.
+        }
+    }));
+    return byName;
+}
+
+// EDHREC also lists Partner / Background / Doctor's-companion PAIRS joined
+// with " // " (e.g. "Leonardo, the Balance // Michelangelo, the Heart").
+// Those are two separate cards, so when the whole name doesn't resolve,
+// each half is looked up on its own and the result is a pair entry:
+// { isPair: true, cards: [cardA, cardB] }.
+async function resolveCommanderCards(cardviews) {
+    const names = cardviews.map(cv => cv.name);
+    const byName = await resolveNames(names);
+
+    const pairNames = names.filter(n => !byName.has(n.toLowerCase()) && n.includes(" // "));
+    if (pairNames.length > 0) {
+        const parts = [...new Set(pairNames.flatMap(n => n.split(" // ").map(x => x.trim())))];
+        const partMap = await resolveNames(parts);
+        for (const n of pairNames) {
+            const cards = n.split(" // ").map(x => partMap.get(x.trim().toLowerCase()));
+            if (cards.length >= 2 && cards.every(Boolean)) {
+                byName.set(n.toLowerCase(), { isPair: true, cards });
+            }
+        }
+    }
+    return byName;
+}
+
+let resolvedCardCache = new Map(); // tag slug -> Map(lowercased name -> Card), per session.
+
+async function renderCommanderList(cardviews, creatureType, slug) {
+    const container = document.getElementById("output");
+
+    let byName;
+    if (resolvedCardCache.has(slug)) {
+        byName = resolvedCardCache.get(slug);
+    } else {
+        container.innerHTML = `<div class="loading-box">Looking up ${cardviews.length} commanders on Scryfall…</div>`;
+        try {
+            byName = await resolveCommanderCards(cardviews);
+            resolvedCardCache.set(slug, byName);
+        } catch (error) {
+            container.innerHTML = `<div class="error">EDHREC's list loaded, but looking up the cards on Scryfall failed: ${error.message}</div>`;
+            return;
+        }
+    }
+
+    container.innerHTML = "";
+
+    const block = document.createElement("div");
+    block.className = "set-block";
+
+    const heading = document.createElement("div");
+    heading.innerHTML = `<strong>Top ${creatureType} Commanders</strong> — ranked by EDHREC deck count`;
+    heading.style.marginBottom = "10px";
+    heading.style.fontSize = "16px";
+
+    const ul = document.createElement("ul");
+    const rowsHtml = [];
+
+    for (let i = 0; i < cardviews.length; i++) {
+        const cv = cardviews[i];
+        const card = byName.get(cv.name.toLowerCase());
+        if (card && card.isPair) {
+            const pairName = commanderEntryName(card);
+            cardRegistry.set(cmdKey(pairName), card);
+            const rowA = prependRowMeta(cardRowHtml(card.cards[0], { tagSlot: true, bare: true }),
+                `#${i + 1} · ${cv.num_decks ? cv.num_decks.toLocaleString() + " decks" : (cv.label || "")}`);
+            const rowB = cardRowHtml(card.cards[1], { tagSlot: true, bare: true });
+            rowsHtml.push(`<li class="pair-li"><div class="pair-cards">${rowA}${rowB}</div>
+                <div class="card-actions">${commanderSelectBtnHtml(card)}</div></li>`);
+            continue;
+        }
+        const deckCountHtml = cv.num_decks
+            ? `${cv.num_decks.toLocaleString()} decks`
+            : (cv.label || "");
+
+        if (!card) {
+            // Couldn't resolve this one on Scryfall at all (name mismatch,
+            // a card EDHREC tracks that Scryfall doesn't, etc) — show it
+            // plainly rather than silently dropping it from the list.
+            rowsHtml.push(`
+                <li>
+                    <div class="card-name">${i + 1}. ${cv.name}</div>
+                    <div class="card-meta-row">
+                        <span class="card-meta-text">${deckCountHtml}</span>
+                        <span class="card-meta-divider">·</span>
+                        <span class="card-meta-text" style="color:#d93025;">Not found on Scryfall</span>
+                    </div>
+                </li>
+            `);
+            continue;
+        }
+
+        // Reuse the same per-card row markup as every other tab, then
+        // prepend the EDHREC rank/deck-count so this tab looks and
+        // behaves consistently with Set/CMC/Oracle Tag.
+        const rankedRow = prependRowMeta(cardRowHtml(card, { tagSlot: true, selectCommander: true }), `#${i + 1} · ${deckCountHtml}`);
+        rowsHtml.push(rankedRow);
+    }
+
+    ul.innerHTML = rowsHtml.join("");
+    block.appendChild(heading);
+    block.appendChild(ul);
+    container.appendChild(block);
+
+    // The lazy-load mechanism used elsewhere only fires on a <details>
+    // element's toggle event (see buildGroupBlock), but this tab is a
+    // single flat list with no collapsible wrapper — so without this,
+    // every thumbnail's data-src would never get promoted to a real
+    // src and would show as a broken image forever. Since this list is
+    // short (EDHREC's top-commanders lists are typically a few dozen
+    // entries at most), loading all thumbnails immediately is fine.
+    loadPendingThumbnails(ul);
+    if (allImagesExpanded) {
+        for (const thumb of ul.querySelectorAll("img.card-thumb")) {
+            setThumbExpanded(thumb, true);
+        }
+    }
+
+    // Oracle tags: the bulk tag file is large, so it loads in the
+    // background and chips are filled in when ready — the list itself
+    // never waits on it.
+    const fillTags = () => {
+        for (const slot of ul.querySelectorAll(".card-tags")) {
+            slot.innerHTML = `<span class="tag-loading">Loading oracle tags… (first load downloads ~18 MB)</span>`;
+        }
+        loadOracleTagMap().then(map => {
+            for (const slot of ul.querySelectorAll(".card-tags")) {
+                const tags = map.get(slot.dataset.oid);
+                slot.innerHTML = tags && tags.size
+                    ? [...tags].sort((x, y) => x.localeCompare(y)).map(t => `<span class="tag-chip">${escAttr(t)}</span>`).join("")
+                    : `<span class="tag-loading">No oracle tags</span>`;
+            }
+        }).catch((err) => {
+            console.error("Oracle tags failed:", err);
+            // Full explanation (with the file picker) once, at the top;
+            // every other card just gets a short note.
+            ul.querySelectorAll(".card-tags").forEach((slot, i) => {
+                slot.innerHTML = i === 0 ? tagErrorHtml(err) : `<span class="tag-loading">Oracle tags unavailable</span>`;
+            });
+        });
+    };
+    fillTags();
+}
+
+/* ---------------- Dedupe by Name ----------------
+   Keeps the printing with the lowest collector number for each card name.
+   collector_number is a string on Scryfall (e.g. "136", "136a", "★1"), so
+   we parse the leading numeric portion for comparison rather than doing a
+   naive string or object-insertion-order comparison.
+
+   Important: this dedupes on displayName(c), not the raw c.name field.
+   A reversible alt-art printing of, say, Dragonlord Dromoka has its raw
+   name set to "Dragonlord Dromoka // Dragonlord Dromoka" (Scryfall joins
+   both face names even when they're identical), which is a different
+   string from the original single-faced printing's plain "Dragonlord
+   Dromoka". Deduping on the raw name would treat those as two unrelated
+   cards and let both survive; normalizing first means they're correctly
+   recognized as two printings of the same card.
+*/
+function collectorNumberValue(collectorNumber) {
+    const match = /^\d+/.exec(collectorNumber);
+    return match ? parseInt(match[0], 10) : Infinity;
+}
+
+function dedupeByName(cards) {
+    const map = new Map();
+    for (const c of cards) {
+        const key = displayName(c);
+        const existing = map.get(key);
+        if (!existing || collectorNumberValue(c.collector_number) < collectorNumberValue(existing.collector_number)) {
+            map.set(key, c);
+        }
+    }
+    return [...map.values()];
+}
+
+/* ---------------- Run ---------------- */
+let symbologyPromise = null; // Cached across searches: symbology never changes per-type.
+let lastCards = null;        // Raw card list from the most recent search, kept so
+                              // switching group mode doesn't require a re-fetch.
+let lastType = null;         // The creature type string from the most recent search —
+                              // needed by Top Commanders mode, which queries EDHREC
+                              // directly rather than grouping lastCards.
+let groupMode = "set";       // "set", "cmc", "color", "keyword", "tag", "commanders", "related", or "typal"
+let commanderLegalOnly = false; // Filters lastCards before any Scryfall-data-backed mode.
+let relatedCardsCache = new Map(); // creature type (lowercased) -> fetched related cards, per session.
+let genericTypalCache = null; // Fetched once per session — this query is type-independent.
+let allImagesExpanded = false; // Global image-size toggle state (the fixed bottom-left
+                                // button) — read by buildGroupBlock so newly-opened groups
+                                // respect whichever size mode is currently active.
+let colorIncludeSubsets = true;        // Main Color Identity tab's sub-identity toggle.
+let relatedColorIncludeSubsets = true; // Related Cards / Generic Typal Support's own
+                                        // sub-identity toggle — kept independent of the
+                                        // main Color Identity tab's, since they're
+                                        // different tabs and a person may want them set
+                                        // differently.
+
+
+/* ---------------- Commander selection & per-commander lists ---------------- */
+let selectedCommander = null;       // { name, uri, ci: ["W","U",...] }
+let matchCommanderColors = true;    // filter cards to the commander's colour identity
+const LISTS_KEY = "cardBrowserLists.v1";
+let commanderLists = (function () {
+    try { return JSON.parse(localStorage.getItem(LISTS_KEY)) || {}; } catch (e) { return {}; }
+})();
+
+function saveLists() {
+    try { localStorage.setItem(LISTS_KEY, JSON.stringify(commanderLists)); } catch (e) {}
+}
+function cmdKey(name) { return String(name).toLowerCase(); }
+function activeList() {
+    if (!selectedCommander) return null;
+    const k = cmdKey(selectedCommander.name);
+    if (!commanderLists[k]) commanderLists[k] = { name: selectedCommander.name, cards: [] };
+    return commanderLists[k];
+}
+function inActiveList(name) {
+    const l = selectedCommander && commanderLists[cmdKey(selectedCommander.name)];
+    return !!(l && l.cards.some(x => cmdKey(x.name) === cmdKey(name)));
+}
+function listToggleBtnHtml(c) {
+    if (!selectedCommander) return "";
+    const n = displayName(c);
+    const on = inActiveList(n);
+    return `<button type="button" class="action-btn list-toggle-btn${on ? " active" : ""}" data-card="${escAttr(n)}">${on ? "✓ In list" : "+ Add to list"}</button>`;
+}
+function commanderEntryName(entry) {
+    return (entry.isPair ? entry.cards : [entry]).map(displayName).join(" // ");
+}
+function commanderSelectBtnHtml(entry) {
+    const name = commanderEntryName(entry);
+    const sel = selectedCommander && cmdKey(selectedCommander.name) === cmdKey(name);
+    return `<button type="button" class="action-btn select-commander-btn${sel ? " active" : ""}" data-name="${escAttr(name)}">${sel ? "✓ Selected commander" : (entry.isPair ? "Select pair as commander" : "Select as commander")}</button>`;
+}
+function toggleInList(name) {
+    const list = activeList();
+    if (!list) return;
+    const i = list.cards.findIndex(x => cmdKey(x.name) === cmdKey(name));
+    if (i >= 0) list.cards.splice(i, 1);
+    else {
+        const c = cardRegistry.get(cmdKey(name));
+        if (!c) return;
+        list.cards.push({ name, uri: c.scryfall_uri, mana_cost: effectiveManaCost(c) || "", cmc: effectiveCmc(c), ci: c.color_identity || [], type_line: c.type_line || "" });
+    }
+    saveLists();
+}
+function commanderIdentityKey() {
+    return colorIdentityKey(selectedCommander ? selectedCommander.ci : []);
+}
+function applyIdentityFilter(cards) {
+    if (!selectedCommander || !matchCommanderColors) return cards;
+    const key = commanderIdentityKey();
+    return cards.filter(c => isColorSubset(colorIdentityKey(c.color_identity), key));
+}
+function refreshCommanderButtons() {
+    for (const b of document.querySelectorAll(".select-commander-btn")) {
+        const sel = selectedCommander && cmdKey(selectedCommander.name) === cmdKey(b.dataset.name);
+        b.classList.toggle("active", !!sel);
+        const isPair = b.dataset.name.includes(" // ") && cardRegistry.get(cmdKey(b.dataset.name)) && cardRegistry.get(cmdKey(b.dataset.name)).isPair;
+        b.textContent = sel ? "✓ Selected commander" : (isPair ? "Select pair as commander" : "Select as commander");
+    }
+}
+function updateCommanderBar() {
+    const bar = document.getElementById("commander-bar");
+    document.body.classList.toggle("has-commander", !!selectedCommander);
+    const toggle = document.getElementById("commander-colors-toggle");
+    bar.hidden = !selectedCommander;
+    toggle.hidden = !selectedCommander;
+    if (!selectedCommander) return;
+    const nameEl = document.getElementById("cb-name");
+    nameEl.textContent = selectedCommander.name;
+    nameEl.href = selectedCommander.uri || "#";
+    document.getElementById("cb-ci").innerHTML = renderColorIdentity(selectedCommander.ci);
+    document.getElementById("cb-list-btn").textContent = `List (${activeList().cards.length})`;
+    document.getElementById("match-colors-checkbox").checked = matchCommanderColors;
+    document.getElementById("match-colors-text").textContent =
+        `Only cards in commander's colours (${colorIdentityLabel(commanderIdentityKey())})`;
+    if (document.getElementById("list-dialog").open) renderListDialog();
+}
+function selectCommander(entry) {
+    // A partner pair's identity is the union of both cards' identities.
+    const cards = entry.isPair ? entry.cards : [entry];
+    const colors = new Set(cards.flatMap(c => c.color_identity || []));
+    selectedCommander = {
+        name: commanderEntryName(entry),
+        uri: cards[0].scryfall_uri,
+        ci: WUBRG.filter(c => colors.has(c)),
+    };
+    matchCommanderColors = true;
+    saveSettings();
+    updateCommanderBar();
+    refreshCommanderButtons();
+}
+function clearCommander() {
+    selectedCommander = null;
+    saveSettings();
+    updateCommanderBar();
+    if (groupMode === "commanders") refreshCommanderButtons(); else renderCurrent();
+}
+function listExportText() {
+    const l = activeList();
+    return l ? l.cards.map(c => `1 ${c.name}`).join("\n") : "";
+}
+function renderListDialog() {
+    const l = activeList();
+    if (!l) return;
+    document.getElementById("ld-title").textContent = `${l.name} — list (${l.cards.length})`;
+    const body = document.getElementById("ld-body");
+    body.innerHTML = l.cards.length === 0
+        ? `<p class="ld-empty">No cards yet. Use "+ Add to list" on any card.</p>`
+        : l.cards.map(c => `
+            <div class="ld-row">
+                <a href="${escAttr(c.uri)}" target="_blank" rel="noopener">${c.name}</a>
+                <span class="mana-cost-group">${renderManaCost(c.mana_cost)}</span>
+                <button type="button" class="ld-remove" data-card="${escAttr(c.name)}" aria-label="Remove ${escAttr(c.name)}">×</button>
+            </div>`).join("");
+}
+
+function loadSymbologyOnce() {
+    if (!symbologyPromise) symbologyPromise = loadSymbology();
+    return symbologyPromise;
+}
+
+// Commander has no restricted list, so "legal" is the only status that
+// counts as legal — banned and not_legal both mean "can't play this."
+function isCommanderLegal(c) {
+    return !!(c.legalities && c.legalities.commander === "legal");
+}
+
+function applyLegalityFilter(cards) {
+    const legal = commanderLegalOnly ? cards.filter(isCommanderLegal) : cards;
+    return applyIdentityFilter(legal);
+}
+
+async function renderCurrent() {
+    // Top Commanders doesn't depend on lastCards at all — it queries
+    // EDHREC directly by creature type, and EDHREC's commander rankings
+    // are already exclusively Commander-legal cards by definition — so
+    // it's checked before the lastCards guard and ignores the legality
+    // filter entirely (it wouldn't make sense to apply it here).
+    if (groupMode === "commanders") {
+        if (!lastType) return;
+        document.getElementById("page-subtitle").textContent =
+            "Sourced live via EDHREC (unofficial) — Ranked by Deck Count";
+        try {
+            await renderTopCommanders(lastType);
+        } catch (error) {
+            console.error("Render failed:", error);
+            document.getElementById("output").innerHTML =
+                `<div class="error">Something went wrong while displaying commanders: ${error.message}. Check the browser console for details.</div>`;
+        }
+        return;
+    }
+
+    // Related Cards also has its own independent fetch — a completely
+    // different Scryfall query (cards that mention the type without
+    // being it) rather than a grouping of lastCards — so it's checked
+    // early too, with its own per-type cache.
+    if (groupMode === "related") {
+        if (!lastType) return;
+        document.getElementById("page-subtitle").textContent =
+            "Sourced live via Scryfall API — Cards that reference this type (in text or via its typal oracle tag), ordered by EDHREC popularity";
+
+        const cacheKey = lastType.toLowerCase();
+        try {
+            let related;
+            if (relatedCardsCache.has(cacheKey)) {
+                related = relatedCardsCache.get(cacheKey);
+            } else {
+                document.getElementById("output").innerHTML =
+                    `<div class="loading-box">Loading cards that reference "${lastType}"…</div>`;
+                related = await fetchRelatedCards(lastType);
+                relatedCardsCache.set(cacheKey, related);
+            }
+            renderRelatedCards(applyIdentityFilter(related), lastType);
+        } catch (error) {
+            console.error("Render failed:", error);
+            document.getElementById("output").innerHTML =
+                `<div class="error">Couldn't load related cards: ${error.message}</div>`;
+        }
+        return;
+    }
+
+    // Generic Typal Support is type-independent (the query never
+    // references the searched creature type at all), so it doesn't
+    // need lastType and is cached once for the whole session rather
+    // than once per type like Related Cards.
+    if (groupMode === "typal") {
+        document.getElementById("page-subtitle").textContent =
+            "Sourced live via Scryfall API — Cards that let you choose or share creature types, ordered by EDHREC popularity";
+
+        try {
+            if (genericTypalCache === null) {
+                document.getElementById("output").innerHTML =
+                    `<div class="loading-box">Loading generic typal support cards…</div>`;
+                genericTypalCache = await fetchGenericTypalCards();
+            }
+            renderGenericTypalSupport(applyIdentityFilter(genericTypalCache));
+        } catch (error) {
+            console.error("Render failed:", error);
+            document.getElementById("output").innerHTML =
+                `<div class="error">Couldn't load generic typal support cards: ${error.message}</div>`;
+        }
+        return;
+    }
+
+    if (!lastCards) return;
+
+    const cardsForRender = applyLegalityFilter(lastCards);
+    const legalitySuffix = (commanderLegalOnly ? " — Commander-legal only" : "") + (selectedCommander && matchCommanderColors ? ` — within ${selectedCommander.name}'s colours` : "");
+
+    try {
+        if (cardsForRender.length === 0) {
+            document.getElementById("output").innerHTML =
+                `<div class="error">No ${lastType || "cards"} match the current filters.</div>`;
+            return;
+        }
+
+        if (groupMode === "cmc") {
+            document.getElementById("page-subtitle").textContent =
+                `Sourced live via Scryfall API — Sorted by Mana Value (Low to High)${legalitySuffix}`;
+            renderByCMC(cardsForRender);
+        } else if (groupMode === "color") {
+            document.getElementById("page-subtitle").textContent =
+                `Sourced live via Scryfall API — Grouped by Color Identity, including all subsets (a card can appear in more than one group)${legalitySuffix}`;
+            renderByColor(cardsForRender);
+        } else if (groupMode === "keyword") {
+            document.getElementById("page-subtitle").textContent =
+                `Sourced live via Scryfall API — Grouped by Keyword (a card can appear in more than one group)${legalitySuffix}`;
+            renderByKeyword(cardsForRender);
+        } else if (groupMode === "tag") {
+            document.getElementById("page-subtitle").textContent =
+                `Sourced live via Scryfall API — Grouped by Oracle Tag (a card can appear in more than one group)${legalitySuffix}`;
+            await renderByTag(cardsForRender);
+        } else {
+            document.getElementById("page-subtitle").textContent =
+                `Sourced live via Scryfall API — Sorted by Density (Most to Least)${legalitySuffix}`;
+            renderBySet(groupBySet(cardsForRender));
+        }
+    } catch (error) {
+        // A rendering bug should never just leave a blank screen with no
+        // clue why — surface the real error message and stack so it's
+        // actually debuggable instead of silently swallowed. Awaiting
+        // renderByTag above means its errors are caught here too, rather
+        // than becoming a silent unhandled promise rejection.
+        console.error("Render failed:", error);
+        document.getElementById("output").innerHTML =
+            `<div class="error">Something went wrong while displaying these cards: ${error.message}. Check the browser console for details.</div>`;
+    }
+}
+
+/* ---------------- Creature Types Catalog ----------------
+   Populates the <datalist> behind the type input from Scryfall's own
+   canonical list (https://api.scryfall.com/catalog/creature-types),
+   so typing filters down to real matches instead of scrolling a huge
+   plain dropdown. A lowercased Set of valid names is also kept so
+   runSearch can catch typos before they turn into a wasted zero-result
+   network round trip.
+*/
+let knownTypes = null; // Set of lowercased valid type names, once loaded.
+
+async function populateTypeOptions() {
+    const datalist = document.getElementById("type-options");
+
+    try {
+        const response = await fetch("https://api.scryfall.com/catalog/creature-types");
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+
+        const types = [...data.data].sort((a, b) => a.localeCompare(b));
+        datalist.innerHTML = types.map(t => `<option value="${t}">`).join("");
+        knownTypes = new Set(types.map(t => t.toLowerCase()));
+    } catch (error) {
+        // Fall back to a small hardcoded list so the page still works
+        // if the catalog fetch fails (e.g. offline, Scryfall outage).
+        // Validation is skipped in this case (knownTypes stays null)
+        // rather than incorrectly rejecting real types missing from
+        // the short fallback list.
+        console.warn("Could not load creature-types catalog:", error);
+        const fallback = ["Angel", "Demon", "Dragon", "Elf", "Goblin", "Human", "Zombie"];
+        datalist.innerHTML = fallback.map(t => `<option value="${t}">`).join("");
+    }
+}
+
+async function runSearch() {
+    const input = document.getElementById("type-input");
+    const button = document.getElementById("type-submit");
+    const errorBox = document.getElementById("type-input-error");
+    const rawType = input.value.trim();
+
+    if (!rawType) return;
+
+    // Validate against the loaded catalog when available, so a typo
+    // surfaces immediately as a clear message instead of silently
+    // becoming a wasted round trip that 404s with a generic error.
+    // If the catalog failed to load, skip validation rather than block
+    // searching entirely.
+    if (knownTypes && !knownTypes.has(rawType.toLowerCase())) {
+        input.classList.add("invalid");
+        errorBox.textContent = `"${rawType}" isn't a recognized creature type. Pick one from the suggestions as you type.`;
+        errorBox.hidden = false;
+        return;
+    }
+
+    input.classList.remove("invalid");
+    errorBox.hidden = true;
+
+    document.getElementById("page-title").textContent = `${rawType} Printings`;
+
+    button.disabled = true;
+    button.textContent = "Searching…";
+
+    document.getElementById("output").innerHTML = `
+        <div class="loading-box">Loading data from Scryfall…</div>
+        <div id="progress-container"><div id="progress-bar"></div></div>
+        <div id="progress-text"></div>
+        <div id="card-count"></div>
+    `;
+
+    const [cards, symbols] = await Promise.all([
+        fetchCardsByType(rawType),
+        loadSymbologyOnce()
+    ]);
+
+    symbolUrlMap = symbols;
+
+    button.disabled = false;
+    button.textContent = "Search";
+
+    lastCards = cards;
+    lastType = rawType;
+    saveSettings();
+    window.__updateControlsSummary && window.__updateControlsSummary();
+    window.__collapseControlsOnMobile && window.__collapseControlsOnMobile();
+    renderCurrent();
+}
+
+document.getElementById("type-submit").addEventListener("click", runSearch);
+document.getElementById("type-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") runSearch();
+});
+document.getElementById("type-input").addEventListener("input", () => {
+    // Clear any stale invalid-type error as soon as the person starts
+    // editing again, rather than leaving it showing until next submit.
+    document.getElementById("type-input").classList.remove("invalid");
+    document.getElementById("type-input-error").hidden = true;
+});
+
+document.getElementById("group-mode-select").addEventListener("change", (e) => {
+    groupMode = e.target.value;
+    window.__updateControlsSummary && window.__updateControlsSummary();
+    saveSettings();
+    renderCurrent();
+});
+
+document.getElementById("commander-legal-checkbox").addEventListener("change", (e) => {
+    commanderLegalOnly = e.target.checked;
+    saveSettings();
+    renderCurrent();
+});
+
+document.getElementById("sort-select").addEventListener("change", (e) => {
+    sortMode = e.target.value;
+    window.__updateControlsSummary && window.__updateControlsSummary();
+    saveSettings();
+    renderCurrent();
+});
+
+// Delegated change listener: the color-subset checkboxes live inside
+// #output's dynamically-rendered content (rebuilt on every render call),
+// so — same reasoning as the click delegation below — one listener on
+// the stable container handles them rather than rebinding per render.
+document.getElementById("output").addEventListener("change", (e) => {
+    if (e.target.id === "color-subset-checkbox") {
+        colorIncludeSubsets = e.target.checked;
+        saveSettings();
+        renderCurrent();
+    } else if (e.target.id === "related-color-subset-checkbox") {
+        relatedColorIncludeSubsets = e.target.checked;
+        saveSettings();
+        renderCurrent();
+    }
+});
+
+// Event delegation: card rows are rebuilt on every render() call, so a
+// single listener on the (stable) output container handles all current
+// and future "Show rules text" buttons and card thumbnails, rather than
+// re-binding listeners per card on every render.
+document.getElementById("output").addEventListener("click", (e) => {
+    const btn = e.target.closest(".text-toggle-btn");
+    if (btn) {
+        const panel = document.getElementById(btn.dataset.target);
+        if (panel) {
+            const willShow = panel.hasAttribute("hidden");
+            panel.hidden = !willShow;
+            btn.textContent = willShow ? "Hide rules text" : "Show rules text";
+        }
+        return;
+    }
+
+    const selBtn = e.target.closest(".select-commander-btn");
+    if (selBtn) {
+        const card = cardRegistry.get(cmdKey(selBtn.dataset.name));
+        if (!card) return;
+        if (selectedCommander && cmdKey(selectedCommander.name) === cmdKey(selBtn.dataset.name)) clearCommander();
+        else selectCommander(card);
+        return;
+    }
+
+    const listBtn = e.target.closest(".list-toggle-btn");
+    if (listBtn) {
+        toggleInList(listBtn.dataset.card);
+        const on = inActiveList(listBtn.dataset.card);
+        listBtn.classList.toggle("active", on);
+        listBtn.textContent = on ? "✓ In list" : "+ Add to list";
+        updateCommanderBar();
+        return;
+    }
+
+    const thumb = e.target.closest("img.card-thumb");
+    if (thumb) {
+        setThumbExpanded(thumb, !thumb.classList.contains("expanded"));
+    }
+});
+
+document.addEventListener("change", async (e) => {
+    if (!e.target.classList || !e.target.classList.contains("tag-file-input")) return;
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+        await importTagFile(file);
+        renderCurrent();
+    } catch (err) {
+        alert("Couldn't use that file: " + err.message);
+    }
+});
+
+document.getElementById("cb-clear").addEventListener("click", clearCommander);
+document.getElementById("match-colors-checkbox").addEventListener("change", (e) => {
+    matchCommanderColors = e.target.checked;
+    saveSettings();
+    renderCurrent();
+});
+const listDialog = document.getElementById("list-dialog");
+document.getElementById("cb-list-btn").addEventListener("click", () => {
+    renderListDialog();
+    listDialog.showModal ? listDialog.showModal() : listDialog.setAttribute("open", "");
+});
+listDialog.addEventListener("click", (e) => {
+    if (e.target === listDialog || e.target.id === "ld-close") { listDialog.close(); return; }
+    const rm = e.target.closest(".ld-remove");
+    if (rm) {
+        toggleInList(rm.dataset.card);
+        renderListDialog();
+        updateCommanderBar();
+        document.querySelectorAll(".list-toggle-btn").forEach(b => {
+            if (cmdKey(b.dataset.card) === cmdKey(rm.dataset.card)) { b.classList.remove("active"); b.textContent = "+ Add to list"; }
+        });
+        return;
+    }
+    if (e.target.id === "ld-copy") {
+        const text = listExportText();
+        const done = () => { e.target.textContent = "Copied ✓"; setTimeout(() => e.target.textContent = "Copy", 1500); };
+        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done).catch(() => {
+            const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+            try { document.execCommand("copy"); done(); } catch (err) {} ta.remove();
+        });
+    } else if (e.target.id === "ld-download") {
+        const l = activeList();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([listExportText() + "\n"], { type: "text/plain" }));
+        a.download = `${l.name.replace(/[^\w\- ]+/g, "").trim() || "commander"} list.txt`;
+        document.body.appendChild(a); a.click(); a.remove();
+    } else if (e.target.id === "ld-clear") {
+        const l = activeList();
+        if (l.cards.length && confirm(`Clear all ${l.cards.length} cards from this list?`)) {
+            l.cards = []; saveLists(); renderListDialog(); updateCommanderBar();
+            document.querySelectorAll(".list-toggle-btn.active").forEach(b => { b.classList.remove("active"); b.textContent = "+ Add to list"; });
+        }
+    }
+});
+
+// Global image-size toggle (the fixed bottom-left button). Tracks its
+// own simple on/off state rather than inspecting individual images,
+// since a page can have a mix of expanded/collapsed thumbnails from
+// individual clicks — this button always drives all of them to one
+// state or the other, then flips its own label/state for next time.
+document.getElementById("image-toggle-fab").addEventListener("click", () => {
+    const button = document.getElementById("image-toggle-fab");
+    allImagesExpanded = !allImagesExpanded;
+
+    if (allImagesExpanded) {
+        // Only touch images that already have a real src (i.e. their
+        // group has been opened at least once already) — this never
+        // force-opens a collapsed group. Anything inside a still-
+        // collapsed group will pick up the full-size image on its own
+        // once the person opens that group themselves, via the check
+        // in buildGroupBlock's toggle listener below.
+        for (const thumb of document.querySelectorAll("#output img.card-thumb[src]")) {
+            setThumbExpanded(thumb, true);
+        }
+        button.textContent = "Show Thumbnails";
+    } else {
+        for (const thumb of document.querySelectorAll("#output img.card-thumb.expanded")) {
+            setThumbExpanded(thumb, false);
+        }
+        button.textContent = "Show Full Images";
+    }
+});
+
+// Initial load: populate the type suggestions and run the default
+// search in parallel, since neither depends on the other (the default
+// value, "Angel", is already in the input regardless of catalog state).
+// The input stays usable while the catalog loads in the background;
+// validation in runSearch() simply skips itself until knownTypes is set.
+(function restoreSettings() {
+    const st = loadSettings();
+    const gm = document.getElementById("group-mode-select");
+    const ss = document.getElementById("sort-select");
+    if (st.type) document.getElementById("type-input").value = st.type;
+    if ([...gm.options].some(o => o.value === st.groupMode)) { groupMode = st.groupMode; gm.value = groupMode; }
+    if ([...ss.options].some(o => o.value === st.sortMode)) { sortMode = st.sortMode; ss.value = sortMode; }
+    if (typeof st.commanderLegalOnly === "boolean") {
+        commanderLegalOnly = st.commanderLegalOnly;
+        document.getElementById("commander-legal-checkbox").checked = commanderLegalOnly;
+    }
+    if (st.selectedCommander && st.selectedCommander.name) selectedCommander = st.selectedCommander;
+    if (typeof st.matchCommanderColors === "boolean") matchCommanderColors = st.matchCommanderColors;
+    if (typeof st.colorIncludeSubsets === "boolean") colorIncludeSubsets = st.colorIncludeSubsets;
+    if (typeof st.relatedColorIncludeSubsets === "boolean") relatedColorIncludeSubsets = st.relatedColorIncludeSubsets;
+})();
+
+// Controls panel: always open on desktop (sidebar), collapsible on mobile.
+(function setupControlsPanel() {
+    const d = document.getElementById("controls");
+    const mq = window.matchMedia("(min-width: 1000px)");
+    const sync = () => { if (mq.matches) d.open = true; };
+    sync();
+    (mq.addEventListener ? mq.addEventListener("change", sync) : mq.addListener(sync));
+    window.__collapseControlsOnMobile = () => { if (!mq.matches) d.open = false; };
+    window.__updateControlsSummary = () => {
+        const g = document.getElementById("group-mode-select");
+        const t = document.getElementById("type-input").value.trim();
+        document.getElementById("controls-summary-text").textContent =
+            t + " · " + g.options[g.selectedIndex].text;
+    };
+    window.__updateControlsSummary();
+})();
+updateCommanderBar();
+populateTypeOptions();
+runSearch();
+</script>
+
+</body>
+</html>
