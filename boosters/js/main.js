@@ -155,7 +155,7 @@ function bindEvents() {
 async function start() {
   trackBarHeight();
   try {
-    data = await loadData(new URL("../data/", import.meta.url));
+    data = await loadData(new URL("../../data/", import.meta.url));
   } catch (err) {
     el.empty.hidden = false;
     el.empty.textContent = `Couldn't load the price data (${err.message}). Try reloading the page.`;
