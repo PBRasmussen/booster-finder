@@ -1,0 +1,242 @@
+/* Price cells, seller links, action chips and the mobile layout.
+   Loaded after packs.css: some rules here (e.g. .chipb.pkt) must win over it. */
+.sf {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mute);
+  margin-top: 6px;
+}
+.sf:hover {
+  color: var(--ink);
+}
+.vat {
+  font-family: Archivo, sans-serif;
+  font-stretch: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+  margin-left: 8px;
+  vertical-align: 3px;
+  white-space: nowrap;
+}
+.more {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 2px;
+}
+td.gap {
+  text-align: right;
+  white-space: nowrap;
+}
+.g {
+  font-weight: 700;
+}
+.best {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 6px;
+  margin-left: 6px;
+  border-radius: 2px;
+  vertical-align: 2px;
+  color: var(--bg);
+}
+.best.u {
+  background: var(--uk);
+}
+.best.e {
+  background: var(--eu);
+}
+.empty {
+  padding: 40px 0;
+  color: var(--mute);
+}
+thead th {
+  position: sticky;
+  top: var(--barh, 68px);
+  background: var(--bg);
+  z-index: 1;
+}
+tbody tr:not(.pkr) {
+  transition: background 0.12s;
+}
+tbody tr:not(.pkr):hover {
+  background: var(--panel);
+}
+td.nm .bn {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+}
+td.nm .pre {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.chipb {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--chip);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  text-decoration: none !important;
+  transition: 0.15s;
+}
+.chipb:hover {
+  border-color: var(--mute);
+}
+.chipb[aria-expanded="true"] {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+.chipb svg {
+  width: 13px;
+  height: 13px;
+}
+.chipb.pkt::before {
+  content: none;
+}
+.sell {
+  border-left: 3px solid currentColor;
+  padding-left: 12px;
+}
+td .sell .s,
+td .sell .one,
+td .sell .more {
+  color: var(--mute);
+}
+td .sell .one b {
+  color: var(--ink);
+}
+.who {
+  margin: 4px 0 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.sln {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1.5px solid var(--line);
+}
+.sln::after {
+  content: " ↗";
+  font-size: 0.75em;
+  color: var(--mute);
+}
+.sln:hover {
+  border-color: currentColor;
+}
+.sln.sm {
+  font-size: inherit;
+  font-weight: 600;
+  border: 0;
+  text-decoration: underline;
+  color: inherit;
+}
+.sln.sm::after {
+  content: none;
+}
+.wm {
+  font-size: 13px;
+  color: var(--mute);
+}
+.gp {
+  display: inline-block;
+  font-weight: 800;
+  font-size: 16px;
+  padding: 3px 10px;
+  border-radius: 99px;
+}
+.gp.uk {
+  background: var(--ukbg);
+}
+.gp.eu {
+  background: var(--eubg);
+}
+.best {
+  border-radius: 99px;
+  padding: 1px 8px;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 720px) {
+  thead {
+    display: none;
+  }
+  tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    border: 0;
+    padding: 0;
+  }
+  td.nm {
+    grid-column: 1/-1;
+    max-width: none;
+  }
+  td.gap {
+    grid-column: 1/-1;
+    text-align: left;
+  }
+  tr.pkr td {
+    grid-column: 1/-1;
+  }
+  .s {
+    white-space: normal;
+  }
+  .p {
+    font-size: 18px;
+  }
+  .bar {
+    position: static;
+    gap: 8px 12px;
+  }
+  #count {
+    margin-left: 0;
+  }
+  td[data-l]::before {
+    content: attr(data-l);
+    display: block;
+    font-size: 12px;
+    color: var(--mute);
+  }
+}
+footer {
+  padding: 24px max(4vw, 16px) 40px;
+  border-top: 3px solid var(--rule);
+  font-size: 14px;
+  color: var(--mute);
+}
+footer p {
+  max-width: 80ch;
+  margin: 0 0 8px;
+}

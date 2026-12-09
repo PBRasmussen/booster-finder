@@ -1,0 +1,110 @@
+/* Page header: title, update stamp, intro, stats */
+header {
+  border-top: 10px solid var(--rule);
+}
+h1 {
+  font-stretch: 112%;
+  font-weight: 800;
+  font-size: clamp(30px, 4.6vw, 48px);
+  line-height: 1.05;
+  margin: 0 0 10px;
+  text-wrap: balance;
+  max-width: 24ch;
+}
+.lede {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--mute);
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+  margin-top: 22px;
+}
+.stat b {
+  display: block;
+  font-stretch: 112%;
+  font-size: clamp(26px, 3.4vw, 36px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stat span {
+  font-size: 14px;
+  color: var(--mute);
+}
+.uk {
+  color: var(--uk);
+}
+.eu {
+  color: var(--eu);
+}
+.lede {
+  font-size: 17px;
+  color: var(--ink);
+  opacity: 0.85;
+}
+.pill {
+  display: inline-block;
+  font-size: 0.8em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 1px 8px;
+  border-radius: 99px;
+  color: #fff;
+  vertical-align: 1px;
+}
+.pill.u {
+  background: var(--uk);
+}
+.pill.e {
+  background: var(--eu);
+}
+.how {
+  margin-top: 10px;
+  max-width: 72ch;
+  font-size: 14px;
+  color: var(--mute);
+}
+.how summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+  width: max-content;
+}
+.how p {
+  margin: 8px 0 0;
+}
+.stats {
+  gap: 12px;
+}
+.stat {
+  background: var(--chip);
+  border-radius: var(--r);
+  padding: 14px 18px;
+  min-width: 170px;
+}
+.updated {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--chip);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.updated b {
+  font-weight: 700;
+}
+.updated .ago {
+  color: var(--mute);
+}
+.updated.stale .ago {
+  color: var(--uk);
+  font-weight: 600;
+}
+.updated[hidden] {
+  display: none;
+}

@@ -1,0 +1,87 @@
+/* "Sellers in the top 5" section and footer */
+#sellers {
+  padding: 8px max(4vw, 16px) 40px;
+  border-top: 3px solid var(--rule);
+}
+#sellers h2 {
+  font-stretch: 112%;
+  font-weight: 800;
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.1;
+  margin: 18px 0 6px;
+}
+#sellers p.note {
+  margin: 0 0 14px;
+  color: var(--mute);
+  max-width: 72ch;
+}
+.sbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.sbar input[type="search"] {
+  flex: 1 1 260px;
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 14px;
+  min-height: 44px;
+  border: 2px solid var(--rule);
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+details.sl {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+details.sl summary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  list-style: none;
+  min-height: 44px;
+}
+details.sl summary::-webkit-details-marker {
+  display: none;
+}
+details.sl summary::before {
+  content: "▸";
+  color: var(--mute);
+}
+details.sl[open] summary::before {
+  content: "▾";
+}
+.sn {
+  font-weight: 700;
+  font-size: 17px;
+}
+.sc {
+  font-size: 14px;
+  color: var(--mute);
+}
+.cnt {
+  font-stretch: 112%;
+  font-weight: 800;
+  font-size: 20px;
+}
+.il {
+  margin: 8px 0 4px 18px;
+  padding: 0;
+  list-style: none;
+  columns: 2 320px;
+  column-gap: 28px;
+}
+.il li {
+  font-size: 14px;
+  padding: 3px 0;
+  break-inside: avoid;
+}
+.il .pr {
+  font-weight: 700;
+  white-space: nowrap;
+}

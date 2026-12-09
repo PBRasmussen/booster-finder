@@ -1,0 +1,74 @@
+/* Booster price table: layout and column headers */
+main {
+  padding: 0 max(4vw, 16px) 40px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mute);
+  border-bottom: 2px solid var(--rule);
+  padding: 0;
+  vertical-align: bottom;
+}
+th button {
+  all: unset;
+  display: block;
+  width: 100%;
+  padding: 12px 10px 8px;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+th button[aria-sort]::after {
+  content: " ↑";
+}
+th button[aria-sort="descending"]::after {
+  content: " ↓";
+}
+th.num button {
+  text-align: right;
+}
+td {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+td.nm {
+  font-weight: 600;
+  max-width: 340px;
+}
+td.nm a {
+  text-decoration: none;
+}
+td.nm a:hover {
+  text-decoration: underline;
+}
+.p {
+  font-stretch: 112%;
+  font-weight: 800;
+  font-size: 20px;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+.s {
+  font-size: 14px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.none {
+  color: var(--mute);
+  font-size: 14px;
+}
+.one {
+  font-size: 15px;
+  margin: 2px 0 4px;
+  white-space: nowrap;
+}
+.one b {
+  font-weight: 700;
+}

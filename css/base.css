@@ -1,0 +1,59 @@
+/* VOICE: a timetable of prices, matter-of-fact, scannable.
+   IDEA: a departures board — two "platforms", UK and EU, per booster.
+   PICTURE: the table itself, with big tabular prices and a UK/EU gap bar.
+   COLOUR and TYPE: white/black, signal red for UK, deep blue for EU; Archivo wide.
+   LAYOUT: thick top rule, sticky search bar, one full-width table. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #0e0e0e);
+  --ink: light-dark(#111, #eee);
+  --mute: light-dark(#666, #9a9a9a);
+  --rule: light-dark(#111, #eee);
+  --line: light-dark(#e3e3e3, #2a2a2a);
+  --uk: light-dark(#d4002a, #ff5a6e);
+  --eu: light-dark(#0a4fd6, #6f9cff);
+  --chip: light-dark(#f4f4f2, #181818);
+  --panel: light-dark(#fafaf8, #141414);
+  --r: 10px;
+  --my: light-dark(#e03131, #ff5c5c);
+  --ra: light-dark(#e8b400, #ffd43b);
+  --un: light-dark(#3d8bd4, #74c0fc);
+  --co: light-dark(#3a3a3a, #8a8a8a);
+  --sp: light-dark(#7b3fbf, #b48cff);
+  --ukbg: light-dark(#fdecef, #2a1216);
+  --eubg: light-dark(#eaf0fd, #121a2c);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.5 Archivo,
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+.band {
+  padding: clamp(20px, 3vw, 40px) max(4vw, 16px);
+}
+a {
+  color: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
