@@ -166,8 +166,13 @@
     },
     // Scans every booster the live site already lists.
     async startFromSite(opts) {
-      const res = await fetch("https://pbrasmussen.github.io/booster-finder/data/boosters.json", { cache: "no-store" });
-      const list = await res.json();
+      // The repo was renamed from booster-finder to mtg-tools; try the new site first.
+      let list;
+      for (const site of ["mtg-tools", "booster-finder"]) {
+        const res = await fetch(`https://pbrasmussen.github.io/${site}/data/boosters.json`, { cache: "no-store" }).catch(() => null);
+        if (res && res.ok) { list = await res.json(); break; }
+      }
+      if (!list) throw new Error("couldn't load the booster list from the live site");
       return this.start(list.map(([name, slug]) => [name, slug]), opts);
     },
     resume() {
