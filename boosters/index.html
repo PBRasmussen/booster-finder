@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-app="boosters">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,6 +7,7 @@
 <meta name="description" content="A searchable, sortable price list of Magic: The Gathering booster packs on Cardmarket, comparing the cheapest UK and EU sellers with five or more English packs, with UK postage included per pack for 5 packs and for a single pack. Filter by name or seller, hide boosters over £10, and browse sellers who are among the cheapest for several boosters to combine orders.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/suite.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/header.css">
 <link rel="stylesheet" href="css/toolbar.css">
@@ -14,6 +15,7 @@
 <link rel="stylesheet" href="css/packs.css">
 <link rel="stylesheet" href="css/table-cells.css">
 <link rel="stylesheet" href="css/sellers.css">
+<script src="../shared/suite.js"></script>
 </head>
 <body>
 <header class="band">
@@ -37,6 +39,7 @@
 <option value="name:asc">Booster A–Z</option>
 </select></label>
 <span id="count"></span>
+<p class="setfilter" id="setFilter" hidden></p>
 </div>
 
 <main>

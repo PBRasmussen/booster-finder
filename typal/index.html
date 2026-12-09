@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-app="typal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Card Printings by Type</title>
+<title>Typal browser</title>
+<link rel="stylesheet" href="../shared/suite.css">
+<script src="../shared/suite.js"></script>
 <style>
     :root {
         --bg: #f4f4f7; --surface: #ffffff; --surface-2: #f7f7fa; --border: #e1e1e8;
@@ -28,8 +30,19 @@
     body {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         background: var(--bg); color: var(--text); margin: 0;
-        padding: 12px max(12px, env(safe-area-inset-right)) 88px max(12px, env(safe-area-inset-left));
+        --pad-r: max(12px, env(safe-area-inset-right)); --pad-l: max(12px, env(safe-area-inset-left));
+        padding: 0 var(--pad-r) 88px var(--pad-l);
     }
+    /* The suite's top bar spans the full width above the app's own padding. */
+    .suite-nav { margin: 0 calc(-1 * var(--pad-r)) 12px calc(-1 * var(--pad-l)); }
+    a.price-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+    a.price-link:hover { color: var(--link); }
+    .booster-link {
+        margin-left: auto; font-size: 13px; font-weight: 600; white-space: nowrap;
+        color: var(--link); text-decoration: none; padding: 4px 10px;
+        border: 1px solid var(--accent-border); border-radius: 99px; background: var(--accent-soft);
+    }
+    .booster-link:hover { border-color: var(--accent); }
     .app { max-width: 1400px; margin: 0 auto; }
     .topbar { padding: 4px 2px 12px; }
     h1 { font-size: 22px; margin: 0 0 2px; color: var(--text-strong); }
@@ -152,7 +165,7 @@
 
     /* ---- Tablet: card lists become multi-column grids ---- */
     @media (min-width: 700px) {
-        body { padding-left: 20px; padding-right: 20px; }
+        body { --pad-l: 20px; --pad-r: 20px; padding-left: 20px; padding-right: 20px; }
         .set-block ul, details > ul {
             display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; padding-bottom: 12px;
         }
@@ -686,6 +699,13 @@ function formatEur(c) {
     const v = eurPrice(c);
     return v === null ? "€–" : "€" + v.toFixed(2);
 }
+// The card's EUR price, linked to its Cardmarket page when Scryfall has one.
+function priceHtml(c) {
+    const url = c.purchase_uris && c.purchase_uris.cardmarket;
+    return url
+        ? `<a class="price-link" href="${escAttr(url)}" target="_blank" rel="noopener" title="Buy on Cardmarket">${formatEur(c)}</a>`
+        : formatEur(c);
+}
 function sortCards(cards) {
     const byName = (a, b) => displayName(a).localeCompare(displayName(b));
     const num = (x) => parseInt(x.collector_number, 10) || 0;
@@ -934,7 +954,7 @@ function cardRowHtml(c, opts = {}) {
                         <span class="card-meta-divider">·</span>
                         <span class="mana-cost-group">${renderManaCost(effectiveManaCost(c))}</span>
                         <span class="card-meta-divider">·</span>
-                        <span class="card-meta-text">${formatEur(c)}</span>
+                        <span class="card-meta-text">${priceHtml(c)}</span>
                         ${renderColorIdentity(c.color_identity)}
                     </div>
                     ${opts.tagSlot ? `<div class="card-tags" data-oid="${oracleIdOf(c) || ""}"><span class="tag-loading">Loading oracle tags… (first load downloads ~18 MB)</span></div>` : ""}
@@ -1076,12 +1096,26 @@ function renderBySet(grouped) {
         const headerHtml = `
             <img class="set-icon" src="${icon}" loading="lazy" onerror="this.style.visibility='hidden'">
             ${setName} (${setCode.toUpperCase()}) — ${cards.length} card${cards.length > 1 ? "s" : ""}
+            <span class="booster-link-slot" data-set="${escAttr(setCode)}"></span>
         `;
 
         fragment.appendChild(buildGroupBlock(headerHtml, cards));
     }
 
     container.appendChild(fragment);
+    addBoosterLinks(container);
+}
+
+// Sets that have boosters in the suite's price data get a link to those boosters'
+// prices. The set list loads in the background, so the links appear a moment later.
+async function addBoosterLinks(container) {
+    if (!window.MTGSuite) return;
+    const codes = await MTGSuite.boosterSetCodes();
+    for (const slot of container.querySelectorAll(".booster-link-slot[data-set]")) {
+        const code = slot.dataset.set;
+        if (!codes.has(code)) continue;
+        slot.outerHTML = `<a class="booster-link" href="${escAttr(MTGSuite.appUrl("boosters", { set: code }))}" target="_blank" rel="noopener" title="Cheapest UK and EU booster prices for this set">Booster prices ↗</a>`;
+    }
 }
 
 /* ---------------- Render: Grouped by CMC ----------------

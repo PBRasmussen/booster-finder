@@ -1,7 +1,7 @@
 // Entry point: loads the data, wires up the controls and renders the page.
 
 import { loadData } from "./data.js";
-import { searchTerms } from "./format.js";
+import { esc, searchTerms } from "./format.js";
 import { packRowHtml } from "./pack-panel.js";
 import { summarise, underCap } from "./pricing.js";
 import { renderSellers } from "./sellers.js";
@@ -24,6 +24,7 @@ const el = {
   sellerSearch: $("sq"),
   sellerList: $("slist"),
   sellerCount: $("scount"),
+  setFilter: $("setFilter"),
 };
 
 const state = {
@@ -33,6 +34,8 @@ const state = {
   rows: [],
   /** Slugs whose "What's in this pack" panel is open. */
   open: new Set(),
+  /** Scryfall set code from ?set= (e.g. a link from the typal browser), or null for every set. */
+  set: new URLSearchParams(location.search).get("set")?.toLowerCase() || null,
 };
 
 let data;
@@ -53,6 +56,7 @@ function renderTable() {
       (r) =>
         (!el.ukOnly.checked || r.ukPerPack != null) &&
         (!el.cap.checked || underCap(r)) &&
+        (!state.set || data.scryfallSets[r.slug]?.setCode.toLowerCase() === state.set) &&
         terms.every((w) => r.searchText.includes(w)),
     ),
     state.sortKey,
@@ -61,6 +65,10 @@ function renderTable() {
   const panel = (slug) => packRowHtml(data, slug);
   el.rows.innerHTML = list.map((r) => rowHtml(data, r, state.packCount, state.open.has(r.slug), panel)).join("");
   el.empty.hidden = list.length > 0;
+  if (!list.length)
+    el.empty.textContent = state.set
+      ? `No boosters from this set match. Try unticking "Hide over £10" or "Has a UK seller", or clearing the search.`
+      : "No boosters match that search.";
   el.count.textContent = `${list.length} of ${state.rows.length} shown`;
 
   document.querySelectorAll("th button").forEach((b) => {
@@ -104,10 +112,20 @@ function togglePack(button) {
   }
 }
 
+/** Show which set ?set= limits the table to, with a link back to every set. */
+function showSetFilter() {
+  if (!state.set) return;
+  const match = Object.values(data.scryfallSets).find((s) => s.setCode.toLowerCase() === state.set);
+  const name = match ? match.setName : state.set.toUpperCase();
+  el.setFilter.innerHTML = `Showing boosters from <b>${esc(name)}</b> only.<a href="${esc(location.pathname)}">Show every set</a>`;
+  el.setFilter.hidden = false;
+}
+
 function restoreSettings() {
   const s = loadSettings();
   if (!s) return;
-  el.search.value = s.q || "";
+  // Arriving for one set: start with an empty search so last visit's search can't hide it.
+  el.search.value = state.set ? "" : s.q || "";
   el.ukOnly.checked = !!s.uk;
   if (s.cap === false) el.cap.checked = false;
   state.sortKey = s.key || state.sortKey;
@@ -168,6 +186,7 @@ async function start() {
     el.updated.hidden = false;
   }
   restoreSettings();
+  showSetFilter();
   bindEvents();
   renderAll();
 }
