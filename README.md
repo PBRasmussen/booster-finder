@@ -2,7 +2,7 @@
 
 A small suite of Magic: The Gathering web apps on one GitHub Pages site. Each app lives in its own folder and shares a top navigation bar; the apps link to each other where it helps.
 
-Live site: https://pbrasmussen.github.io/booster-finder/
+Live site: https://pbrasmussen.github.io/mtg-tools/
 
 | App | Folder | What it does |
 | --- | --- | --- |
